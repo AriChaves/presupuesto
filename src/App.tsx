@@ -4,6 +4,7 @@ import { auth, configurado } from './firebase'
 import { aceptarInvitaciones, guardarPerfil, leerPerfil } from './datos'
 import { Icono, Sesion, type Vista } from './comun'
 import type { Perfil } from './tipos'
+import { aplicarTema } from './temas'
 import { Entrar } from './pantallas/Entrar'
 import { Inicio } from './pantallas/Inicio'
 import { Presupuesto } from './pantallas/Presupuesto'
@@ -36,7 +37,11 @@ export function App() {
       setYo(null)
       return
     }
-    cargarPerfil(sesion).then(setYo)
+    cargarPerfil(sesion).then((p) => {
+      // Los colores van con la cuenta: en otro celular abre con los mismos.
+      if (p?.tema) aplicarTema(p.tema)
+      setYo(p)
+    })
   }, [sesion])
 
   useEffect(() => {

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { agregar as agregarDoc, borrar, cambiar, listar, misGrupos, where } from '../datos'
 import { BotonBorrar, Cargando, MensajeError, leerMonto, useCarga, useHacer, useSesion } from '../comun'
-import { colones, dinero, fechaQuincena, mesDe, moverMes, proximosPagos, textoFecha, type ProximoPago, type Vencimiento } from '../dinero'
+import { colones, dinero, faltaDe, fechaQuincena, mesDe, moverMes, proximosPagos, textoFecha, type ProximoPago, type Vencimiento } from '../dinero'
 import type { Cuenta, Prestamo, Renglon } from '../tipos'
 
 // Gastos fijos sin pagar este mes + cuotas de préstamos que debo.
@@ -26,10 +26,10 @@ export async function cargarVencimientos(): Promise<ProximoPago[]> {
     const clave = `${x.grupo_id}-${x.mes}-${x.dia_vence}-${x.moneda ?? 'CRC'}`
     const nombre = `Pagar lo de ${grupos.find((g) => g.id === x.grupo_id)?.nombre ?? 'grupo'}`
     const antes = juntos.get(clave)
-    juntos.set(clave, { nombre, monto: (antes?.monto ?? 0) + x.monto, moneda: x.moneda, dia: x.dia_vence!, fecha: fechaDe(x) })
+    juntos.set(clave, { nombre, monto: (antes?.monto ?? 0) + faltaDe(x), moneda: x.moneda, dia: x.dia_vence!, fecha: fechaDe(x), ids: [...(antes?.ids ?? []), x.id] })
   }
   const items: Vencimiento[] = [
-    ...pendientes.filter((x) => !x.grupo_id).map((x) => ({ nombre: x.nombre, monto: x.monto, moneda: x.moneda, dia: x.dia_vence!, fecha: fechaDe(x) })),
+    ...pendientes.filter((x) => !x.grupo_id).map((x) => ({ nombre: x.nombre, monto: faltaDe(x), moneda: x.moneda, dia: x.dia_vence!, fecha: fechaDe(x), ids: [x.id] })),
     ...juntos.values(),
     ...prestamos
       .filter((x) => x.direccion === 'debo' && x.dia_pago && x.cuotas_pagadas < x.cuotas_total)

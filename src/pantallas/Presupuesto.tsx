@@ -1,8 +1,9 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { agregar as agregarDoc, borrar, cambiar, cargarArrastre, leerDesdeMes, listar, marcarPuesto, misGrupos, where, yaPuesto } from '../datos'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { agregar as agregarDoc, borrar, cambiar, cargarArrastre, leerDesdeMes, leerTipoARi, listar, marcarPuesto, misGrupos, where, yaPuesto } from '../datos'
+import { AvisoCambio } from './Cambiar'
 import { PlantillasSeccion } from './Cuentas'
-import { BotonBorrar, Cargando, Check, Icono, MensajeError, SelectMoneda, SelectQuincena, leerMonto, useCarga, useHacer, useSesion } from '../comun'
-import { MONEDAS, SIMBOLO, colonesQueFaltan, convertir, dinero, fechaQuincena, textoFecha, dolaresParaCambiar, mesDe, moverMes, nombreMes, resumenMes, sumarPorMoneda, textoMonedas, ultimoTipoDeCambio, type Moneda, type PorMoneda } from '../dinero'
+import { BotonBorrar, Cargando, Check, Icono, MensajeError, PedirMonto, SelectMoneda, SelectQuincena, leerMonto, useCarga, useHacer, useSesion } from '../comun'
+import { MONEDAS, SIMBOLO, colonesQueFaltan, contado, convertir, cuentaColones, faltaDe, dinero, fechaQuincena, textoFecha, dolaresParaCambiar, mesDe, mesPresupuesto, moverMes, nombreMes, resumenMes, sumarPorMoneda, textoMonedas, ultimoTipoDeCambio, type Moneda, type PorMoneda } from '../dinero'
 import type { Cuenta, Plantilla, Renglon, Sobre, TipoRenglon } from '../tipos'
 
 const SECCIONES: { tipo: TipoRenglon; titulo: string; hecho: string }[] = [
@@ -14,12 +15,14 @@ const SECCIONES: { tipo: TipoRenglon; titulo: string; hecho: string }[] = [
 
 export function Presupuesto() {
   const { ir } = useSesion()
-  const [mes, setMes] = useState(mesDe(new Date()))
+  const [mes, setMes] = useState(() => mesPresupuesto(new Date()))
   const [error, setError] = useState<string | null>(null)
   const [verPlantilla, setVerPlantilla] = useState(false)
+  // Dólares que el aviso de "Cambiar a colones" pone en el formulario del cambio.
+  const [anotar, setAnotar] = useState<{ dolares: number; vez: number } | null>(null)
   const carga = useCarga(async () => {
     await ponerFijosSolos(mes)
-    const [renglones, cuentas, sobres, plantillas, arrastre, grupos, cambios] = await Promise.all([
+    const [renglones, cuentas, sobres, plantillas, arrastre, grupos, cambios, tipoARi] = await Promise.all([
       listar<Renglon>('renglones', where('mes', '==', mes)),
       listar<Cuenta>('cuentas'),
       listar<Sobre>('sobres'),
@@ -27,8 +30,9 @@ export function Presupuesto() {
       cargarArrastre(mes),
       misGrupos(),
       listar<Renglon>('renglones', where('tipo', '==', 'cambio')),
+      leerTipoARi(),
     ])
-    return { renglones, cuentas, sobres, plantillas, arrastre, grupos: Object.fromEntries(grupos.map((g) => [g.id, g.nombre])), ultimoTipo: ultimoTipoDeCambio(cambios) }
+    return { renglones, cuentas, sobres, plantillas, arrastre, grupos: Object.fromEntries(grupos.map((g) => [g.id, g.nombre])), ultimoTipo: ultimoTipoDeCambio(cambios), tipoARi }
   }, [mes])
   const hacer = useHacer(setError, carga.recargar)
 
@@ -97,6 +101,22 @@ export function Presupuesto() {
             )
           })}
 
+          {(() => {
+            // Con el tipo de ARi guardado en Cuentas; si no hay, el del último cambio.
+            const tipo = d.tipoARi?.compra || d.ultimoTipo
+            return (
+              <AvisoCambio
+                cuenta={cuentaColones(d.renglones, d.arrastre.CRC)}
+                tipo={tipo}
+                mes={mes}
+                alAnotar={() => {
+                  setAnotar({ dolares: tipo ? dolaresParaCambiar(colonesQueFaltan(d.renglones, d.arrastre.CRC), tipo) : 0, vez: Date.now() })
+                  document.getElementById('anotar-cambio')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                }}
+              />
+            )
+          })()}
+
           {(faltanPlantillas.length > 0 || (d.renglones.length === 0 && d.plantillas.length === 0)) && (
             <div className="card pad">
               <span>{d.renglones.length === 0 ? 'Este mes está vacío.' : `Este mes todavía no tiene sus ${tiposQueFaltan}.`}</span>
@@ -132,7 +152,8 @@ export function Presupuesto() {
                     hacer={hacer}
                     mes={mes}
                     faltan={colonesQueFaltan(d.renglones, d.arrastre.CRC)}
-                    ultimoTipo={d.ultimoTipo}
+                    ultimoTipo={d.tipoARi?.compra || d.ultimoTipo}
+                    anotar={anotar}
                   />
                 )
               }
@@ -222,9 +243,11 @@ function Seccion(props: {
   const [monto, setMonto] = useState('')
   const [dia, setDia] = useState('')
   const [moneda, setMoneda] = useState<Moneda>('CRC')
+  // Renglón al que se le está poniendo un abono.
+  const [abonando, setAbonando] = useState<string | null>(null)
   const conArrastre = (t: PorMoneda) => ({ CRC: t.CRC + arrastre.CRC + cambiado.CRC, USD: t.USD + arrastre.USD + cambiado.USD })
   const total = conArrastre(sumarPorMoneda(renglones))
-  const recibido = conArrastre(sumarPorMoneda(renglones.filter((r) => r.hecho)))
+  const recibido = conArrastre(sumarPorMoneda(renglones.map((r) => ({ monto: contado(r), moneda: r.moneda }))))
   const igual = total.CRC === recibido.CRC && total.USD === recibido.USD
 
   async function agregar(e: FormEvent) {
@@ -279,28 +302,38 @@ function Seccion(props: {
         ) : (
           <>
           {sueltos.map((r) => (
-            <div className="fila" key={r.id}>
-              <Check
-                on={r.hecho}
-                etiqueta={`${hecho}: ${r.nombre}`}
-                alCambiar={() => hacer(() => cambiar('renglones', r.id, { hecho: !r.hecho }))}
-              />
-              <div className="crece">
-                <span>{r.nombre}</span>
-                {tipo === 'fijo' ? (
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <SelectQuincena dia={r.dia_vence} etiqueta={r.nombre} mes={mes} alCambiar={(dia) => hacer(() => cambiar('renglones', r.id, { dia_vence: dia }))} />
-                    {r.hecho && <span className="suave peq">{hecho}</span>}
-                  </span>
-                ) : (
-                  r.dia_vence && (
-                    <span className="suave peq">
-                      {r.hecho ? hecho : 'Vence'} · día {r.dia_vence}
+            <div className="fila" key={r.id} style={{ alignItems: 'flex-start' }}>
+              <span style={{ paddingTop: 2 }}>
+                <Check
+                  on={r.hecho}
+                  etiqueta={`${hecho}: ${r.nombre}`}
+                  alCambiar={() => hacer(() => cambiar('renglones', r.id, { hecho: !r.hecho }))}
+                />
+              </span>
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 30 }}>
+                  <span style={{ flex: 1, minWidth: 0, fontWeight: 500, overflowWrap: 'anywhere' }}>{r.nombre}</span>
+                  {r.hecho && <span className="chip">{hecho}</span>}
+                  {!r.hecho && tipo !== 'entrada' && (
+                    <button className="btn texto" style={{ minHeight: 30, padding: '0 4px', fontSize: 13 }} onClick={() => setAbonando(abonando === r.id ? null : r.id)}>
+                      Abonar
+                    </button>
+                  )}
+                  <button className="btn peligro" style={{ minHeight: 30, padding: '0 4px' }} aria-label={`Borrar ${r.nombre}`} onClick={() => hacer(() => borrar('renglones', r.id))}>
+                    <Icono n="basura" t={18} />
+                  </button>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {tipo === 'fijo' ? (
+                    <span style={{ flex: '1 1 auto', minWidth: 0 }}>
+                      <SelectQuincena dia={r.dia_vence} etiqueta={r.nombre} mes={mes} alCambiar={(dia) => hacer(() => cambiar('renglones', r.id, { dia_vence: dia }))} />
                     </span>
-                  )
-                )}
-                {r.gasto_id && <span className="chip">Viene de un grupo</span>}
-              </div>
+                  ) : (
+                    <span className="suave peq" style={{ flex: 1 }}>
+                      {r.dia_vence ? `Vence el día ${r.dia_vence}` : ''}
+                      {r.gasto_id ? 'Viene de un grupo' : ''}
+                    </span>
+                  )}
               <button
                 className="btn chico borde"
                 style={{ width: 36, padding: 0, flexShrink: 0 }}
@@ -311,7 +344,7 @@ function Seccion(props: {
               </button>
               <input
                 className="inp chico num"
-                style={{ width: 110, textAlign: 'right' }}
+                style={{ width: 112, flexShrink: 0, textAlign: 'right' }}
                 key={r.monto}
                 defaultValue={r.monto ? r.monto.toLocaleString('en-US') : ''}
                 inputMode="decimal"
@@ -321,9 +354,29 @@ function Seccion(props: {
                   if (n !== r.monto) hacer(() => cambiar('renglones', r.id, { monto: n }))
                 }}
               />
-              <button className="btn peligro" aria-label={`Borrar ${r.nombre}`} onClick={() => hacer(() => borrar('renglones', r.id))}>
-                <Icono n="basura" t={18} />
-              </button>
+                </div>
+                {(r.abonado ?? 0) > 0 && !r.hecho && (
+                  <span className="peq num" style={{ color: 'var(--azul)' }}>
+                    Abonado {dinero(contado(r), r.moneda)} · faltan <strong>{dinero(faltaDe(r), r.moneda)}</strong>{' '}
+                    <button className="btn texto" style={{ minHeight: 28, padding: '0 4px', fontSize: 12 }} onClick={() => hacer(() => cambiar('renglones', r.id, { abonado: 0 }))}>
+                      Quitar
+                    </button>
+                  </span>
+                )}
+                {abonando === r.id && (
+                  <PedirMonto
+                    etiqueta={`Cuánto abonó a ${r.nombre}`}
+                    boton="Abonar"
+                    alCancelar={() => setAbonando(null)}
+                    alListo={(n) => {
+                      setAbonando(null)
+                      const abonado = Math.round(((r.abonado ?? 0) + n) * 100) / 100
+                      // Si con este abono ya está completo, queda pagado.
+                      hacer(() => cambiar('renglones', r.id, abonado >= r.monto ? { abonado, hecho: true } : { abonado }))
+                    }}
+                  />
+                )}
+              </div>
             </div>
           ))}
           <form className="form-fila" onSubmit={agregar} style={renglones.length ? undefined : { borderTop: 'none' }}>
@@ -345,8 +398,8 @@ function Seccion(props: {
 
 // Pasar plata de dólares a colones (o al revés), dentro de Entradas: se pone el monto y al lado
 // el tipo de cambio de ARi; lo que llega es una entrada en la otra moneda y sale de la primera.
-function Cambios(props: { renglones: Renglon[]; hacer: Hacer; mes: string; faltan: number; ultimoTipo: number | null }) {
-  const { renglones, hacer, mes, faltan, ultimoTipo } = props
+function Cambios(props: { renglones: Renglon[]; hacer: Hacer; mes: string; faltan: number; ultimoTipo: number | null; anotar: { dolares: number; vez: number } | null }) {
+  const { renglones, hacer, mes, faltan, ultimoTipo, anotar } = props
   const [de, setDe] = useState<Moneda>('USD')
   const [sale, setSale] = useState('')
   const [tipoTexto, setTipoTexto] = useState(ultimoTipo ? String(ultimoTipo) : '')
@@ -355,6 +408,12 @@ function Cambios(props: { renglones: Renglon[]; hacer: Hacer; mes: string; falta
   const montoSale = leerMonto(sale)
   const recibe = convertir(montoSale, de, tipo)
   const sugerido = dolaresParaCambiar(faltan, tipo)
+  // Al tocar "Ya lo cambié" en el aviso de arriba, el formulario queda con esos dólares.
+  useEffect(() => {
+    if (!anotar) return
+    setDe('USD')
+    if (anotar.dolares > 0) setSale(String(anotar.dolares))
+  }, [anotar])
   const pares = new Map<string, Renglon[]>()
   for (const r of renglones) pares.set(r.cambio_id ?? r.id, [...(pares.get(r.cambio_id ?? r.id) ?? []), r])
 
@@ -397,6 +456,7 @@ function Cambios(props: { renglones: Renglon[]; hacer: Hacer; mes: string; falta
         )
       })}
       <form
+        id="anotar-cambio"
         onSubmit={guardar}
         style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 16px', borderTop: '1px solid var(--linea2)', background: faltan > 0 ? 'var(--verde-claro)' : undefined, borderRadius: '0 0 16px 16px' }}
       >
@@ -501,7 +561,7 @@ function LineaGrupo({ nombre, lista, hecho, hacer, mes }: { nombre: string; list
 
 // Cuánto falta pagar en cada quincena (lo que hay que sacar el 15 y el 30).
 function PorQuincena({ renglones, mes }: { renglones: Renglon[]; mes: string }) {
-  const pendientes = renglones.filter((r) => !r.hecho)
+  const pendientes = renglones.filter((r) => !r.hecho).map((r) => ({ ...r, monto: faltaDe(r) }))
   const de = (f: (r: Renglon) => boolean) => sumarPorMoneda(pendientes.filter(f))
   const q15 = de((r) => r.dia_vence !== null && r.dia_vence !== undefined && r.dia_vence <= 15)
   const q30 = de((r) => r.dia_vence !== null && r.dia_vence !== undefined && r.dia_vence > 15)
@@ -526,11 +586,22 @@ function Semanas({ renglones, hacer, mes, hecho }: { renglones: Renglon[]; hacer
     return { r, bus, uber }
   })
   const suma = (k: 'bus' | 'uber') => filas.reduce((s, f) => s + f[k], 0)
-  const columnas = '26px minmax(44px, 1fr) 70px 70px 72px 28px'
+  const columnas = '26px 22px minmax(0, 1fr) minmax(0, 1fr) 68px 36px'
+  const [ocupado, setOcupado] = useState(false)
+  const numeros = renglones.map((r) => Number(r.nombre.match(/\d+/)?.[0]))
+  const faltan = [1, 2, 3, 4, 5].filter((n) => !numeros.includes(n))
 
   function guardar(r: Renglon, bus: number, uber: number) {
     if (bus === (r.bus ?? 0) && uber === (r.uber ?? r.monto - (r.bus ?? 0))) return
     hacer(() => cambiar('renglones', r.id, { bus, uber, monto: bus + uber }))
+  }
+
+  // Mientras se agregan, el botón no hace nada: tocarlo varias veces no agrega semanas de más.
+  async function agregarSemanas(ns: number[]) {
+    if (ocupado || ns.length === 0) return
+    setOcupado(true)
+    await hacer(() => Promise.all(ns.map(nuevaSemana)))
+    setOcupado(false)
   }
 
   function nuevaSemana(n: number) {
@@ -558,7 +629,7 @@ function Semanas({ renglones, hacer, mes, hecho }: { renglones: Renglon[]; hacer
       {filas.length > 0 && (
         <div className="suave peq" style={{ display: 'grid', gridTemplateColumns: columnas, gap: 6, padding: '10px 16px 0', alignItems: 'center' }}>
           <span />
-          <span>Semana</span>
+          <span>Sem.</span>
           <span style={{ textAlign: 'right' }}>Bus</span>
           <span style={{ textAlign: 'right' }}>Uber</span>
           <span style={{ textAlign: 'right' }}>Total</span>
@@ -568,12 +639,12 @@ function Semanas({ renglones, hacer, mes, hecho }: { renglones: Renglon[]; hacer
       {filas.map(({ r, bus, uber }) => (
         <div key={r.id} style={{ display: 'grid', gridTemplateColumns: columnas, gap: 6, padding: '8px 16px', alignItems: 'center', borderBottom: '1px solid var(--linea2)' }}>
           <Check on={r.hecho} etiqueta={`${hecho}: ${r.nombre}`} alCambiar={() => hacer(() => cambiar('renglones', r.id, { hecho: !r.hecho }))} />
-          <span style={{ fontSize: 14 }}>{r.nombre.replace(/ ·.*/, '').replace('Semana ', 'Sem. ')}</span>
+          <strong style={{ fontSize: 15, textAlign: 'center' }}>{r.nombre.match(/\d+/)?.[0] ?? r.nombre}</strong>
           {celda(r, bus, 'bus', uber)}
           {celda(r, uber, 'uber', bus)}
           <strong className="num" style={{ textAlign: 'right', fontSize: 14 }}>{dinero(bus + uber)}</strong>
-          <button className="btn peligro" style={{ padding: 0, minHeight: 36 }} aria-label={`Borrar ${r.nombre}`} onClick={() => hacer(() => borrar('renglones', r.id))}>
-            <Icono n="basura" t={16} />
+          <button className="btn peligro" style={{ padding: 0, minHeight: 44, minWidth: 36 }} aria-label={`Borrar ${r.nombre}`} onClick={() => hacer(() => borrar('renglones', r.id))}>
+            <Icono n="basura" t={18} />
           </button>
         </div>
       ))}
@@ -587,17 +658,20 @@ function Semanas({ renglones, hacer, mes, hecho }: { renglones: Renglon[]; hacer
           <span />
         </div>
       )}
-      <div className="form-fila" style={filas.length ? undefined : { borderTop: 'none' }}>
-        {filas.length === 0 ? (
-          <button className="btn chico verde" onClick={() => hacer(() => Promise.all([1, 2, 3, 4, 5].map(nuevaSemana)))}>
-            Agregar las 5 semanas
-          </button>
-        ) : (
-          <button className="btn chico" onClick={() => hacer(() => nuevaSemana(filas.length + 1))}>
-            + Semana {filas.length + 1}
-          </button>
-        )}
-      </div>
+      {/* Un mes tiene a lo sumo 5 semanas: solo se ofrecen las que faltan. */}
+      {faltan.length > 0 && (
+        <div className="form-fila" style={filas.length ? undefined : { borderTop: 'none' }}>
+          {filas.length === 0 ? (
+            <button className="btn chico verde" disabled={ocupado} onClick={() => agregarSemanas(faltan)}>
+              Agregar las 5 semanas
+            </button>
+          ) : (
+            <button className="btn chico" disabled={ocupado} onClick={() => agregarSemanas([faltan[0]])}>
+              + Semana {faltan[0]}
+            </button>
+          )}
+        </div>
+      )}
     </>
   )
 }

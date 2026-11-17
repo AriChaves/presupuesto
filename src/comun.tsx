@@ -129,6 +129,14 @@ const ICONOS: Record<string, ReactNode> = {
       <circle cx="12" cy="12" r="3" />
     </>
   ),
+  colores: (
+    <>
+      <path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.4-4-7.9-9-7.9z" />
+      <circle cx="7.5" cy="10.5" r="1" />
+      <circle cx="12" cy="7.5" r="1" />
+      <circle cx="16.5" cy="10.5" r="1" />
+    </>
+  ),
   'ojo-tachado': (
     <>
       <path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.6M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6" />
@@ -239,14 +247,14 @@ export function SelectQuincena({ dia, alCambiar, etiqueta, mes }: { dia: number 
   return (
     <select
       className="inp chico"
-      style={{ flex: '0 0 auto', width: 'auto', minHeight: 32, fontSize: 13, padding: '0 6px' }}
+      style={{ flex: '0 0 auto', width: 'auto', maxWidth: '100%', minHeight: 36, fontSize: 14, padding: '0 6px' }}
       value={dia ?? ''}
       onChange={(e) => alCambiar(e.target.value ? Number(e.target.value) : null)}
       aria-label={`Quincena de ${etiqueta}`}
     >
       <option value="">Sin quincena</option>
-      <option value="30">{mes ? `Quincena ${textoFecha(fechaQuincena(mes, 30))}` : 'Quincena 30 (del mes anterior)'}</option>
-      <option value="15">{mes ? `Quincena ${textoFecha(fechaQuincena(mes, 15))}` : 'Quincena 15'}</option>
+      <option value="30">{mes ? `El ${textoFecha(fechaQuincena(mes, 30))}` : 'Quincena 30 (del mes anterior)'}</option>
+      <option value="15">{mes ? `El ${textoFecha(fechaQuincena(mes, 15))}` : 'Quincena 15'}</option>
       {dia && dia !== 15 && dia !== 30 && <option value={dia}>Día {dia}</option>}
     </select>
   )

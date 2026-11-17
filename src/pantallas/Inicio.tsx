@@ -1,10 +1,11 @@
-import { useEffect } from 'react'
-import { cargarArrastre, listar, where } from '../datos'
-import { Cargando, Icono, MensajeError, cargarGrupos, inicial, nombreDe, useCarga, useSesion } from '../comun'
-import { colones, dinero, mesDe, nombreMes, resumenMes, type Moneda } from '../dinero'
+import { useEffect, useState } from 'react'
+import { cambiar, cargarArrastre, guardarTema, leerTipoARi, listar, where } from '../datos'
+import { Cargando, Icono, MensajeError, cargarGrupos, inicial, nombreDe, useCarga, useHacer, useSesion } from '../comun'
+import { colones, colonesQueFaltan, dinero, dolaresParaCambiar, mesPresupuesto, nombreMes, resumenMes, textoFecha, type Moneda, type ProximoPago } from '../dinero'
 import type { Renglon } from '../tipos'
-import { cargarVencimientos, ListaPagos } from './Pagos'
-import { miSaldo, transferenciasDe } from './Grupos'
+import { TEMAS, aplicarTema, temaGuardado } from '../temas'
+import { cargarVencimientos } from './Pagos'
+import { miSaldo } from './Grupos'
 
 // Un aviso por día con lo vencido, lo de hoy y lo de mañana.
 function avisar(pendientes: { nombre: string; dias: number; monto: number; moneda?: Moneda }[]) {
@@ -25,18 +26,35 @@ function avisar(pendientes: { nombre: string; dias: number; monto: number; moned
   }
 }
 
+// "Quincena del 30 oct" si cae el 15 o a fin de mes; si no, "Para el 22 oct".
+function tituloFecha(f: Date) {
+  const finDeMes = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate()
+  const quincena = f.getDate() === 15 || f.getDate() === 30 || f.getDate() === finDeMes
+  return `${quincena ? 'Quincena del' : 'Para el'} ${textoFecha(f)}`
+}
+
+const claveDe = (p: ProximoPago) => `${p.nombre}-${p.fecha.getTime()}-${p.ids?.join(',') ?? ''}`
+
 export function Inicio() {
   const { yo, ir, salir } = useSesion()
-  const mes = mesDe(new Date())
+  // El presupuesto que corre (el 28 oct ya es noviembre: se paga el 30).
+  const mes = mesPresupuesto(new Date())
+  const [error, setError] = useState<string | null>(null)
+  const [verColores, setVerColores] = useState(false)
+  const [tema, setTema] = useState(temaGuardado)
+  // Lo que marcó como pagado aquí sigue a la vista (marcado) hasta que salga de Inicio, por si se equivocó.
+  const [marcados, setMarcados] = useState<ProximoPago[]>([])
   const carga = useCarga(async () => {
-    const [grupos, r, venc, arrastre] = await Promise.all([
+    const [grupos, r, venc, arrastre, tipoARi] = await Promise.all([
       cargarGrupos(),
       listar<Renglon>('renglones', where('mes', '==', mes)),
       cargarVencimientos(),
       cargarArrastre(mes),
+      leerTipoARi(),
     ])
-    return { grupos, renglones: r, venc, arrastre }
+    return { grupos, renglones: r, venc, arrastre, tipoARi }
   }, [mes])
+  const hacer = useHacer(setError, carga.recargar)
 
   useEffect(() => {
     if (carga.datos) avisar(carga.datos.venc)
@@ -44,64 +62,178 @@ export function Inicio() {
 
   const d = carga.datos
   const crc = resumenMes(d?.renglones ?? [], 'CRC', d?.arrastre.CRC ?? 0)
-  const entradas = crc.entradas + crc.cambio
-  const gasto = crc.gasto
-  const sobrante = crc.sobrante
-  const uso = entradas > 0 ? Math.min(100, (gasto / entradas) * 100) : 0
-  // Los dólares van por aparte, en una línea debajo.
-  const dolares = resumenMes(d?.renglones ?? [], 'USD', d?.arrastre.USD ?? 0).sobrante
+  const usd = resumenMes(d?.renglones ?? [], 'USD', d?.arrastre.USD ?? 0)
   const hayDolares = Boolean(d && (d.renglones.some((r) => r.moneda === 'USD') || d.arrastre.USD !== 0))
+
+  // La próxima fecha de pago, con todo lo que se paga ese día; lo que sigue va resumido.
+  const pendientes = d?.venc ?? []
+  // Si marcó todo lo de esa fecha, la lista se queda en esa fecha (con lo marcado) hasta que salga.
+  const primera = Math.min(...[...pendientes, ...marcados].map((p) => p.fecha.getTime()))
+  const deLaPrimera = [
+    ...pendientes.filter((p) => p.fecha.getTime() === primera),
+    ...marcados.filter((m) => m.fecha.getTime() === primera && !pendientes.some((p) => claveDe(p) === claveDe(m))),
+  ]
+  const despues = pendientes.filter((p) => p.fecha.getTime() !== primera)
+  const fechasDespues = [...new Set(despues.map((p) => p.fecha.getTime()))]
+
+  function marcar(p: ProximoPago, pagado: boolean) {
+    setMarcados((m) => (pagado ? [...m, p] : m.filter((x) => claveDe(x) !== claveDe(p))))
+    hacer(() => Promise.all((p.ids ?? []).map((id) => cambiar('renglones', id, { hecho: pagado }))))
+  }
+
+  function elegirTema(id: string) {
+    setTema(id)
+    aplicarTema(id)
+    hacer(() => guardarTema(id))
+  }
 
   return (
     <div className="contenido">
       <div className="cabeza">
-        <div className="crece">
-          <span className="sub">{nombreMes(mes)}</span>
-          <h1>Hola, {yo.nombre}</h1>
-        </div>
+        <h1 className="crece" style={{ fontSize: 22, fontWeight: 800 }}>Hola, {yo.nombre}</h1>
+        <button className="btn texto" aria-label="Colores" aria-expanded={verColores} onClick={() => setVerColores((v) => !v)}>
+          <Icono n="colores" t={22} />
+        </button>
         <button className="btn texto" onClick={salir}>Salir</button>
       </div>
-      <MensajeError texto={carga.error} />
+
+      {verColores && (
+        <div className="card pad">
+          <span className="lbl">Sus colores</span>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+            {TEMAS.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => elegirTema(t.id)}
+                aria-pressed={tema === t.id}
+                style={{
+                  minHeight: 52,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: '8px 10px',
+                  borderRadius: 14,
+                  border: `2px solid ${tema === t.id ? 'var(--verde)' : 'var(--linea)'}`,
+                  background: 'var(--blanco)',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  fontSize: 13,
+                  fontWeight: tema === t.id ? 700 : 500,
+                }}
+              >
+                <span style={{ display: 'flex', flexShrink: 0 }} aria-hidden="true">
+                  <span style={{ width: 22, height: 22, borderRadius: 11, background: t.colores['--usd'], border: `2px solid ${t.colores['--verde']}` }} />
+                  <span style={{ width: 22, height: 22, borderRadius: 11, background: t.colores['--crc'], marginLeft: -6, border: '2px solid #fff' }} />
+                </span>
+                {t.nombre}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <button
+        onClick={() => ir({ p: 'presupuesto' })}
+        style={{ alignSelf: 'flex-start', minHeight: 44, padding: '0 18px', borderRadius: 22, border: 'none', background: 'var(--verde)', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}
+      >
+        {nombreMes(mes)}
+      </button>
+
+      <MensajeError texto={carga.error ?? error} />
       {!d ? (
         <Cargando />
       ) : (
         <>
-          <button className="hero" style={{ border: 'none', textAlign: 'left', cursor: 'pointer' }} onClick={() => ir({ p: 'presupuesto' })}>
-            <span style={{ fontSize: 13, opacity: 0.9 }}>{sobrante < 0 ? 'Se pasó este mes' : 'Le sobra este mes'}</span>
-            <span className="grande num">{colones(sobrante)}</span>
-            <div className="barra"><div style={{ width: `${uso}%` }} /></div>
-            <div className="num" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, opacity: 0.9 }}>
-              <span>Entró {colones(entradas)}</span>
-              <span>Gastado {colones(gasto)}</span>
-            </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {hayDolares && (
-              <div className="num" style={{ borderTop: '1px solid rgba(255,255,255,.25)', paddingTop: 8, fontSize: 14 }}>
-                En dólares: {dolares < 0 ? 'se pasó' : 'le sobra'} <strong>{dinero(dolares, 'USD')}</strong>
-              </div>
+              <TarjetaMoneda moneda="USD" sobrante={usd.sobrante} detalle={null} ir={() => ir({ p: 'presupuesto' })} />
             )}
-          </button>
+            <TarjetaMoneda
+              moneda="CRC"
+              sobrante={crc.sobrante}
+              detalle={`Entró ${colones(crc.entradas + crc.cambio)} · Gastó ${colones(crc.gasto)}`}
+              ir={() => ir({ p: 'presupuesto' })}
+            />
+            {(() => {
+              // Cuántos dólares pasar a colones para cubrir los gastos en colones del mes.
+              const faltan = colonesQueFaltan(d.renglones, d.arrastre.CRC)
+              const tipo = d.tipoARi?.compra ?? 0
+              if (faltan <= 0) return null
+              return (
+                <button
+                  onClick={() => ir({ p: 'presupuesto' })}
+                  style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '10px 16px', borderRadius: 16, border: '1px solid var(--linea)', background: 'var(--blanco)', textAlign: 'left', cursor: 'pointer' }}
+                >
+                  <span style={{ flex: 1 }}>
+                    {tipo > 0 ? (
+                      <>
+                        Cambie <strong className="num">{dinero(dolaresParaCambiar(faltan, tipo), 'USD')}</strong> a colones
+                      </>
+                    ) : (
+                      'Le faltan colones este mes'
+                    )}
+                    <span className="suave peq num" style={{ display: 'block' }}>
+                      Le faltan {colones(faltan)}
+                      {tipo > 0 ? ` · ARi a ₡${tipo}` : ''}
+                    </span>
+                  </span>
+                  <span className="suave" aria-hidden="true">›</span>
+                </button>
+              )
+            })()}
+          </div>
 
-          {saldos()}
-
-          <div className="seccion">
-            <span className="lbl">Próximos pagos</span>
-            <div className="card">
-              <ListaPagos pagos={d.venc} max={3} />
-              {d.venc.length > 3 && <button className="agregar" onClick={() => ir({ p: 'pagos' })}>Ver todos ({d.venc.length})</button>}
-            </div>
+          <div className="card" style={{ padding: '14px 16px 4px', display: 'flex', flexDirection: 'column' }}>
+            {deLaPrimera.length === 0 ? (
+              <span className="suave" style={{ padding: '4px 0 12px' }}>Nada pendiente este mes.</span>
+            ) : (
+              <>
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, paddingBottom: 4 }}>
+                  <strong style={{ fontSize: 17, fontWeight: 800 }}>{tituloFecha(deLaPrimera[0].fecha)}</strong>
+                  <span className={`peq ${deLaPrimera[0].dias < 0 ? 'debe' : 'suave'}`}>{deLaPrimera[0].estado.toLowerCase()}</span>
+                </div>
+                {deLaPrimera.map((p) => {
+                  const hecho = marcados.some((m) => claveDe(m) === claveDe(p))
+                  return (
+                    <div key={claveDe(p)} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 50, borderBottom: '1px dashed var(--linea)' }}>
+                      {p.ids?.length ? (
+                        <button className={`chk ${hecho ? 'on' : ''}`} aria-label={`${p.nombre}: ${hecho ? 'pagado' : 'marcar como pagado'}`} aria-pressed={hecho} onClick={() => marcar(p, !hecho)}>
+                          {hecho && <span style={{ color: '#fff' }}><Icono n="check" t={16} /></span>}
+                        </button>
+                      ) : (
+                        <span className="chk" aria-hidden="true" style={{ cursor: 'default', opacity: 0.5 }} />
+                      )}
+                      <span style={{ flex: 1, fontSize: 15, textDecoration: hecho ? 'line-through' : undefined, color: hecho ? 'var(--suave)' : undefined }}>
+                        {p.nombre}
+                      </span>
+                      <strong className={`num ${p.nombre.startsWith('Pagar lo de') ? 'debe' : ''}`} style={{ fontSize: 15, opacity: hecho ? 0.5 : 1 }}>
+                        {dinero(p.monto, p.moneda)}
+                      </strong>
+                    </div>
+                  )
+                })}
+              </>
+            )}
+            {fechasDespues.slice(0, 2).map((f) => {
+              const lista = despues.filter((p) => p.fecha.getTime() === f)
+              return (
+                <div key={f} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, padding: '12px 0 4px' }}>
+                  <span style={{ fontWeight: 700, color: 'var(--suave)' }}>{tituloFecha(lista[0].fecha)}</span>
+                  <span className="suave peq">
+                    {lista.length} {lista.length === 1 ? 'pago' : 'pagos'}
+                  </span>
+                </div>
+              )
+            })}
+            <button className="btn texto" style={{ alignSelf: 'flex-end' }} onClick={() => ir({ p: 'pagos' })}>
+              Ver todo
+            </button>
           </div>
 
           <div className="seccion">
             <span className="lbl">Mis grupos</span>
             <div className="card">
-              <button className="fila" style={{ width: '100%', background: 'none', border: 'none', borderBottom: '1px solid var(--linea2)', textAlign: 'left', cursor: 'pointer' }} onClick={() => ir({ p: 'presupuesto' })}>
-                <div className="av verde">MP</div>
-                <div className="crece">
-                  <span style={{ fontWeight: 500 }}>Mi presupuesto</span>
-                  <span className="suave peq">Solo usted · privado</span>
-                </div>
-                <span className="suave"><Icono n="candado" t={18} /></span>
-              </button>
+              {d.grupos.grupos.length === 0 && <div className="vacio">Todavía no tiene grupos.</div>}
               {d.grupos.grupos.map((g) => {
                 const s = miSaldo(d.grupos, g.id, yo.id)
                 return (
@@ -113,7 +245,12 @@ export function Inicio() {
                         {d.grupos.miembros.filter((m) => m.grupo_id === g.id).map((m) => nombreDe(d.grupos.perfiles, m.user_id, yo.id)).join(', ')}
                       </span>
                     </div>
-                    {Math.abs(s) >= 1 && <span className={`num peq ${s < 0 ? 'debe' : 'le-deben'}`} style={{ fontWeight: 500 }}>{s < 0 ? '−' : '+'}{colones(Math.abs(s))}</span>}
+                    {Math.abs(s) >= 1 && (
+                      <span className={`num peq ${s < 0 ? 'debe' : 'le-deben'}`} style={{ fontWeight: 700 }}>
+                        {s < 0 ? 'Debe ' : 'Le deben '}
+                        {colones(Math.abs(s))}
+                      </span>
+                    )}
                   </button>
                 )
               })}
@@ -127,35 +264,42 @@ export function Inicio() {
       )}
     </div>
   )
+}
 
-  function saldos() {
-    if (!d) return null
-    const lineas = d.grupos.grupos.flatMap((g) =>
-      transferenciasDe(d.grupos, g.id)
-        .filter((t) => t.de === yo.id || t.a === yo.id)
-        .map((t) => ({ ...t, grupo: g })),
-    )
-    if (lineas.length === 0) return null
-    return (
-      <div className="seccion">
-        <span className="lbl">Saldos</span>
-        <div className="card">
-          {lineas.map((t) => {
-            const otro = t.de === yo.id ? t.a : t.de
-            const nombre = nombreDe(d.grupos.perfiles, otro, yo.id)
-            return (
-              <button key={`${t.grupo.id}-${otro}`} className="fila" style={{ width: '100%', background: 'none', border: 'none', borderBottom: '1px solid var(--linea2)', textAlign: 'left', cursor: 'pointer' }} onClick={() => ir({ p: 'grupo', id: t.grupo.id })}>
-                <div className="av">{inicial(nombre)}</div>
-                <div className="crece">
-                  <span>{t.de === yo.id ? `Le debés a ${nombre}` : `${nombre} te debe`}</span>
-                  <span className="suave peq">{t.grupo.nombre}</span>
-                </div>
-                <strong className={`num ${t.de === yo.id ? 'debe' : 'le-deben'}`}>{colones(t.monto)}</strong>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-    )
-  }
+function TarjetaMoneda({ moneda, sobrante, detalle, ir }: { moneda: Moneda; sobrante: number; detalle: string | null; ir: () => void }) {
+  const c = moneda === 'USD' ? 'usd' : 'crc'
+  return (
+    <button
+      onClick={ir}
+      style={{
+        background: `var(--${c})`,
+        color: `var(--${c}-txt)`,
+        border: 'none',
+        borderRadius: 24,
+        padding: '18px 20px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+        textAlign: 'left',
+        cursor: 'pointer',
+      }}
+    >
+      <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+        <span style={{ fontSize: 13, color: `var(--${c}-sub)` }}>
+          {moneda === 'USD' ? 'Dólares' : 'Colones'} · {sobrante < 0 ? 'se pasó' : 'le sobra'}
+        </span>
+        <span className="num" style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.02em' }}>
+          {dinero(sobrante, moneda)}
+        </span>
+        {detalle && <span className="num" style={{ fontSize: 12, color: `var(--${c}-sub)` }}>{detalle}</span>}
+      </span>
+      <span
+        aria-hidden="true"
+        style={{ width: 48, height: 48, borderRadius: 24, background: 'rgba(255,255,255,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, fontWeight: 800, flexShrink: 0 }}
+      >
+        {moneda === 'USD' ? '$' : '₡'}
+      </span>
+    </button>
+  )
 }

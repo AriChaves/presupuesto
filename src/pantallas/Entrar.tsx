@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'firebase/auth'
+import { createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile } from 'firebase/auth'
 import { auth, mensaje } from '../firebase'
 import { Icono, MensajeError } from '../comun'
 
@@ -11,6 +11,20 @@ export function Entrar() {
   const [verClave, setVerClave] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
+  const [aviso, setAviso] = useState<string | null>(null)
+
+  // Firebase manda un correo con un enlace para poner una contraseña nueva.
+  async function olvide() {
+    setError(null)
+    setAviso(null)
+    if (!email.trim()) return setError('Escriba su correo arriba y vuelva a tocar "Olvidé mi contraseña".')
+    try {
+      await sendPasswordResetEmail(auth, email.trim())
+      setAviso(`Le mandamos un correo a ${email.trim()} con un enlace para poner una contraseña nueva. Revise también la carpeta de spam.`)
+    } catch (e) {
+      setError(mensaje(e))
+    }
+  }
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
@@ -82,9 +96,15 @@ export function Entrar() {
           </div>
         </label>
         <MensajeError texto={error} />
+        {aviso && <div className="aviso">{aviso}</div>}
         <button className="btn verde" disabled={enviando}>
           {modo === 'entrar' ? 'Entrar' : 'Crear cuenta'}
         </button>
+        {modo === 'entrar' && (
+          <button type="button" className="btn texto" onClick={olvide}>
+            Olvidé mi contraseña
+          </button>
+        )}
       </form>
     </div>
   )

@@ -46,6 +46,12 @@ export function moverMes(mes: string, delta: number): string {
   return mesDe(new Date(a, m - 1 + delta, 1))
 }
 
+// El presupuesto que está corriendo: el del próximo pago. Hasta el 15 es el de este mes;
+// después del 15 ya es el del mes siguiente, porque su quincena del 30 se paga a fin de este mes.
+export function mesPresupuesto(hoy: Date): string {
+  return hoy.getDate() > 15 ? moverMes(mesDe(hoy), 1) : mesDe(hoy)
+}
+
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
 export function nombreMes(mes: string, conAnio = true): string {
@@ -118,7 +124,8 @@ export function liquidar(neto: Record<string, number>): Transferencia[] {
 }
 
 // `fecha` manda cuando viene (quincenas, meses siguientes); si no, `dia` es un día del mes de hoy.
-export type Vencimiento = { nombre: string; monto: number; dia: number; detalle?: string; moneda?: Moneda; fecha?: Date }
+// ids: los renglones del presupuesto que se marcan como pagados al pagarlo (no hay en préstamos).
+export type Vencimiento = { nombre: string; monto: number; dia: number; detalle?: string; moneda?: Moneda; fecha?: Date; ids?: string[] }
 export type ProximoPago = Vencimiento & { fecha: Date; dias: number; estado: string }
 
 // Ordena lo pendiente del mes por fecha y le pone "Vencido", "Hoy", "Mañana" o "En N días".
@@ -136,12 +143,24 @@ export function proximosPagos(items: Vencimiento[], hoy: Date): ProximoPago[] {
     .sort((a, b) => a.dias - b.dias)
 }
 
-export type RenglonMes = { mes: string; tipo: string; monto: number; hecho: boolean; moneda?: Moneda }
+export type RenglonMes = { mes: string; tipo: string; monto: number; hecho: boolean; moneda?: Moneda; abonado?: number }
+
+// Cuánto de un renglón cuenta ya: todo si está marcado; si es un gasto con abonos, lo abonado.
+export function contado(r: RenglonMes): number {
+  if (r.hecho) return r.monto
+  if (r.tipo === 'entrada' || r.tipo === 'cambio') return 0
+  return Math.min(r.abonado ?? 0, r.monto)
+}
+
+// Lo que falta pagar de un gasto (el monto menos lo abonado).
+export function faltaDe(r: RenglonMes): number {
+  return r.hecho ? 0 : redondear(r.monto - contado(r))
+}
 
 // Resumen de un mes en una moneda. Un cambio de moneda trae su signo: − sale, + entra.
 export function resumenMes(renglones: RenglonMes[], moneda: Moneda, arrastre = 0) {
-  const deMoneda = renglones.filter((r) => r.hecho && (r.moneda ?? 'CRC') === moneda)
-  const suma = (f: (r: RenglonMes) => boolean) => redondear(deMoneda.filter(f).reduce((s, r) => s + r.monto, 0))
+  const deMoneda = renglones.filter((r) => (r.moneda ?? 'CRC') === moneda)
+  const suma = (f: (r: RenglonMes) => boolean) => redondear(deMoneda.filter(f).reduce((s, r) => s + contado(r), 0))
   const entradas = redondear(suma((r) => r.tipo === 'entrada') + arrastre)
   const cambio = suma((r) => r.tipo === 'cambio')
   const gasto = suma((r) => r.tipo !== 'entrada' && r.tipo !== 'cambio')
@@ -157,8 +176,8 @@ export function sobranteArrastrado(renglones: RenglonMes[], desde: string | null
   let pasa = 0
   for (let m = desde; m < mes; m = moverMes(m, 1)) {
     const neto = renglones
-      .filter((r) => r.hecho && r.mes === m && (r.moneda ?? 'CRC') === moneda)
-      .reduce((s, r) => s + (r.tipo === 'entrada' || r.tipo === 'cambio' ? r.monto : -r.monto), 0)
+      .filter((r) => r.mes === m && (r.moneda ?? 'CRC') === moneda)
+      .reduce((s, r) => s + (r.tipo === 'entrada' || r.tipo === 'cambio' ? contado(r) : -contado(r)), 0)
     pasa = Math.max(0, redondear(pasa + neto))
   }
   return pasa
@@ -166,14 +185,22 @@ export function sobranteArrastrado(renglones: RenglonMes[], desde: string | null
 
 // Cuántos colones faltan para cubrir lo planeado en colones del mes (marcado o no),
 // con lo que ya hay: entradas recibidas, lo que viene del mes anterior y lo cambiado.
-export function colonesQueFaltan(renglones: RenglonMes[], arrastreCRC = 0): number {
+export type CuentaColones = { gastos: number; hay: number; faltan: number }
+
+// Gastos en colones del mes (pagados o no), lo que ya hay en colones y lo que falta.
+export function cuentaColones(renglones: RenglonMes[], arrastreCRC = 0): CuentaColones {
   const crc = renglones.filter((r) => (r.moneda ?? 'CRC') === 'CRC')
-  const planeado = crc.filter((r) => r.tipo !== 'entrada' && r.tipo !== 'cambio').reduce((s, r) => s + r.monto, 0)
-  const hay =
+  const gastos = redondear(crc.filter((r) => r.tipo !== 'entrada' && r.tipo !== 'cambio').reduce((s, r) => s + r.monto, 0))
+  const hay = redondear(
     crc.filter((r) => r.tipo === 'entrada' && r.hecho).reduce((s, r) => s + r.monto, 0) +
-    crc.filter((r) => r.tipo === 'cambio').reduce((s, r) => s + r.monto, 0) +
-    arrastreCRC
-  return Math.max(0, redondear(planeado - hay))
+      crc.filter((r) => r.tipo === 'cambio').reduce((s, r) => s + r.monto, 0) +
+      arrastreCRC,
+  )
+  return { gastos, hay, faltan: Math.max(0, redondear(gastos - hay)) }
+}
+
+export function colonesQueFaltan(renglones: RenglonMes[], arrastreCRC = 0): number {
+  return cuentaColones(renglones, arrastreCRC).faltan
 }
 
 export type CambioGuardado = RenglonMes & { cambio_id?: string; creadoEn?: number }

@@ -153,6 +153,9 @@ export async function cargarArrastre(mes: string): Promise<PorMoneda> {
 }
 
 // Tipo de cambio de ARi que escribió la última vez (colones por dólar).
+// Los colores que eligió (se leen con el perfil).
+export const guardarTema = (tema: string) => setDoc(doc(db, 'usuarios', uid()), { tema }, { merge: true })
+
 export type TipoARi = { compra: number; venta: number }
 
 export async function leerTipoARi(): Promise<TipoARi | null> {

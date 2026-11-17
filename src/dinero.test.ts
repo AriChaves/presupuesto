@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { colones, colonesQueFaltan, convertir, dinero, totalAhorros, fechaQuincena, textoFecha, dividir, dolaresParaCambiar, ultimoTipoDeCambio, liquidar, moverMes, nombreMes, proximosPagos, resumenMes, saldosNetos, sobranteArrastrado, sumarPorMoneda, textoMonedas } from './dinero'
+import { faltaDe, colones, colonesQueFaltan, convertir, dinero, totalAhorros, fechaQuincena, textoFecha, dividir, dolaresParaCambiar, ultimoTipoDeCambio, liquidar, mesPresupuesto, moverMes, nombreMes, proximosPagos, resumenMes, saldosNetos, sobranteArrastrado, sumarPorMoneda, textoMonedas } from './dinero'
 
 describe('colones', () => {
   it('formatea con separador de miles', () => {
@@ -13,6 +13,33 @@ describe('meses', () => {
     expect(moverMes('2026-01', -1)).toBe('2025-12')
     expect(moverMes('2026-12', 1)).toBe('2027-01')
     expect(nombreMes('2026-11')).toBe('Noviembre 2026')
+  })
+})
+
+describe('abonos', () => {
+  const impuestos = { mes: '2026-11', tipo: 'fijo', monto: 35000, hecho: false, abonado: 15000 }
+  const salario = { mes: '2026-11', tipo: 'entrada', monto: 157003, hecho: true }
+  it('lo abonado cuenta como gastado y lo demás queda por pagar', () => {
+    expect(resumenMes([salario, impuestos], 'CRC').gasto).toBe(15000)
+    expect(faltaDe(impuestos)).toBe(20000)
+  })
+  it('al marcarlo cuenta completo', () => {
+    expect(resumenMes([salario, { ...impuestos, hecho: true }], 'CRC').gasto).toBe(35000)
+    expect(faltaDe({ ...impuestos, hecho: true })).toBe(0)
+  })
+  it('también pasa al mes siguiente', () => {
+    expect(sobranteArrastrado([salario, impuestos], '2026-11', '2026-12')).toBe(157003 - 15000)
+  })
+})
+
+describe('mes del presupuesto', () => {
+  it('hasta el 15 es el de este mes', () => {
+    expect(mesPresupuesto(new Date(2026, 10, 10))).toBe('2026-11')
+    expect(mesPresupuesto(new Date(2026, 10, 15))).toBe('2026-11')
+  })
+  it('después del 15 ya es el del mes siguiente (el 30 se paga el mes que viene)', () => {
+    expect(mesPresupuesto(new Date(2026, 9, 28))).toBe('2026-11')
+    expect(mesPresupuesto(new Date(2026, 11, 20))).toBe('2027-01')
   })
 })
 

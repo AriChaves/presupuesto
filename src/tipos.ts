@@ -1,6 +1,6 @@
 import type { Division, Moneda, Parte } from './dinero'
 
-export type Perfil = { id: string; nombre: string; email: string }
+export type Perfil = { id: string; nombre: string; email: string; tema?: string }
 // personas: gente del grupo que todavía no tiene cuenta (se anotan gastos a su nombre).
 // vinculos: cuando esa persona entra con su cuenta, su id de persona apunta a su usuario.
 export type Grupo = {
@@ -62,6 +62,8 @@ export type Renglon = {
   moneda?: Moneda
   cambio_id?: string
   grupo_id?: string
+  // Lo que ya se pagó o se apartó de un gasto sin terminarlo (ej. ₡15,000 de ₡35,000 de impuestos).
+  abonado?: number
   // Transporte por semana: monto = bus + uber.
   bus?: number
   uber?: number
