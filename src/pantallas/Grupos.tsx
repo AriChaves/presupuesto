@@ -4,6 +4,7 @@ import { mensaje } from '../firebase'
 import { Atras, BotonBorrar, Cargando, Icono, MensajeError, PedirMonto, cargarGrupos, useHacer, inicial, nombreDe, useCarga, useSesion, type DatosGrupos } from '../comun'
 import { colones, liquidar, mesCorto, mesDe, moverMes, nombreMes, saldosNetos, type Transferencia } from '../dinero'
 import type { Grupo } from '../tipos'
+import { AhorroJuntos } from './AhorroJuntos'
 
 // Lo que yo debo (negativo) o me deben (positivo) en un grupo.
 export function miSaldo(d: DatosGrupos, grupoId: string, yo: string): number {
@@ -44,37 +45,48 @@ export function Grupos() {
   const d = carga.datos
   return (
     <div className="contenido">
-      <div className="cabeza">
-        <div className="crece">
-          <h1>Grupos</h1>
-          <span className="sub">Cada grupo lo ven solo sus miembros</span>
-        </div>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <h1 className="titulo">Grupos</h1>
+        <span className="suave peq">Gastos compartidos. Cada grupo lo ven solo sus miembros.</span>
       </div>
       <MensajeError texto={error ?? carga.error} />
       {!d ? (
         <Cargando />
       ) : (
-        <div className="card">
-          {d.grupos.length === 0 && <div className="vacio">Todavía no tiene grupos. Cree uno, por ejemplo "Pareja".</div>}
+        <>
+          {d.grupos.length === 0 && <div className="card vacio">Todavía no tiene grupos. Cree uno, por ejemplo "Pareja".</div>}
           {d.grupos.map((g) => {
-            const s = miSaldo(d, g.id, yo.id)
             const otros = d.miembros.filter((m) => m.grupo_id === g.id && m.user_id !== yo.id).map((m) => nombreDe(d.perfiles, m.user_id, yo.id))
+            const mias = transferenciasDe(d, g.id).filter((t) => t.de === yo.id || t.a === yo.id)
             return (
-              <button key={g.id} className="fila" style={{ width: '100%', background: 'none', border: 'none', borderBottom: '1px solid var(--linea2)', textAlign: 'left', cursor: 'pointer' }} onClick={() => ir({ p: 'grupo', id: g.id })}>
-                <div className="av">{inicial(g.nombre)}</div>
-                <div className="crece">
-                  <span style={{ fontWeight: 500 }}>{g.nombre}</span>
-                  <span className="suave peq">{otros.length ? `Usted y ${otros.join(', ')}` : 'Solo usted · invite a alguien'}</span>
-                </div>
-                {Math.abs(s) >= 1 && <span className={`num peq ${s < 0 ? 'debe' : 'le-deben'}`} style={{ fontWeight: 500 }}>{s < 0 ? '−' : '+'}{colones(Math.abs(s))}</span>}
+              <button key={g.id} className="card pad" style={{ textAlign: 'left', cursor: 'pointer', width: '100%' }} onClick={() => ir({ p: 'grupo', id: g.id })}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <span className="av" style={{ width: 44, height: 44, fontSize: 18, background: 'var(--crc)', color: 'var(--crc-txt)' }}>{inicial(g.nombre)}</span>
+                  <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                    <strong style={{ fontSize: 16 }}>{g.nombre}</strong>
+                    <span className="suave peq">{otros.length ? `Usted y ${otros.join(', ')}` : 'Solo usted · invite a alguien'}</span>
+                  </span>
+                  {mias.length === 0 && <span className="peq le-deben" style={{ fontWeight: 700 }}>Al día</span>}
+                  <span className="suave" aria-hidden="true">›</span>
+                </span>
+                {mias.map((t) => {
+                  const debo = t.de === yo.id
+                  const otro = nombreDe(d.perfiles, debo ? t.a : t.de, yo.id)
+                  return (
+                    <span key={`${t.de}-${t.a}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 14, padding: '10px 12px', background: debo ? 'var(--debe-fondo)' : 'var(--verde-claro)' }}>
+                      <span style={{ fontSize: 14, color: debo ? 'var(--debe)' : 'var(--verde)' }}>{debo ? `Le debe a ${otro}` : `${otro} le debe`}</span>
+                      <strong className="num" style={{ fontSize: 16, color: debo ? 'var(--debe)' : 'var(--verde)' }}>{colones(t.monto)}</strong>
+                    </span>
+                  )
+                })}
               </button>
             )
           })}
-          <form className="form-fila" onSubmit={crear} style={d.grupos.length ? undefined : { borderTop: 'none' }}>
-            <input className="inp chico" placeholder="Nombre del grupo nuevo" value={nombre} onChange={(e) => setNombre(e.target.value)} aria-label="Nombre del grupo nuevo" />
-            <button className="btn chico">Crear</button>
+          <form onSubmit={crear} style={{ display: 'flex', gap: 8 }}>
+            <input className="inp" style={{ flex: 1, minWidth: 0 }} placeholder="Nombre del grupo nuevo" value={nombre} onChange={(e) => setNombre(e.target.value)} aria-label="Nombre del grupo nuevo" />
+            <button className="btn verde">Crear</button>
           </form>
-        </div>
+        </>
       )}
     </div>
   )
@@ -169,11 +181,13 @@ export function GrupoDetalle({ id }: { id: string }) {
       <div className="cabeza">
         <Atras a={{ p: 'grupos' }} />
         <div className="crece">
-          <h1>{grupo.nombre}</h1>
+          <h1 className="titulo">{grupo.nombre}</h1>
           <span className="sub">{miembros.map(nombre).join(', ')} · todos ven esto</span>
         </div>
       </div>
       <MensajeError texto={error ?? carga.error} />
+
+      <AhorroJuntos grupo={grupo} miembros={miembros} nombre={nombre} />
 
       <div className="mes-nav">
         <button aria-label="Mes anterior" onClick={() => setMes(moverMes(mes, -1))}>‹</button>

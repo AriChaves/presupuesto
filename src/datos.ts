@@ -19,7 +19,7 @@ import {
   type QueryConstraint,
 } from 'firebase/firestore'
 import { auth, db } from './firebase'
-import type { Gasto, Grupo, PagoGrupo, Perfil, Renglon } from './tipos'
+import type { Aporte, Evento, Gasto, Grupo, Meta, NotaGrupo, PagoGrupo, Perfil, Renglon } from './tipos'
 import { sobranteArrastrado, type PorMoneda } from './dinero'
 
 const uid = () => {
@@ -39,7 +39,7 @@ export async function leerPerfil(id: string): Promise<Perfil | null> {
 }
 
 // ───────────── Lo personal: usuarios/{uid}/{coleccion} ─────────────
-export type ColPersonal = 'cuentas' | 'sobres' | 'plantillas' | 'renglones' | 'prestamos'
+export type ColPersonal = 'cuentas' | 'sobres' | 'plantillas' | 'renglones' | 'prestamos' | 'notas' | 'eventos'
 
 const personal = (col: ColPersonal) => collection(db, 'usuarios', uid(), col)
 
@@ -49,8 +49,10 @@ export async function listar<T extends { id: string }>(col: ColPersonal, ...filt
   return lista.sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0) || (a.nombre ?? '').localeCompare(b.nombre ?? ''))
 }
 
-export const agregar = (col: ColPersonal, datos: object) => addDoc(personal(col), datos)
-export const cambiar = (col: ColPersonal, id: string, datos: object) => updateDoc(doc(personal(col), id), datos)
+// En los renglones se guarda cuándo se tocaron por última vez, para "Últimos movimientos".
+const conHora = (col: ColPersonal, datos: object) => (col === 'renglones' ? { ...datos, cambiadoEn: Date.now() } : datos)
+export const agregar = (col: ColPersonal, datos: object) => addDoc(personal(col), conHora(col, datos))
+export const cambiar = (col: ColPersonal, id: string, datos: object) => updateDoc(doc(personal(col), id), conHora(col, datos))
 export const borrar = (col: ColPersonal, id: string) => deleteDoc(doc(personal(col), id))
 export { increment, where }
 
@@ -115,9 +117,36 @@ export async function agregarGasto(gid: string, g: Omit<Gasto, 'id' | 'grupo_id'
 }
 
 export const borrarGasto = (gid: string, id: string) => deleteDoc(doc(db, 'grupos', gid, 'gastos', id))
+export const cambiarGasto = (gid: string, id: string, datos: Partial<Gasto>) => updateDoc(doc(db, 'grupos', gid, 'gastos', id), datos)
+
+// Notas de los dos (chat de Juntos).
+export async function listarNotasGrupo(gid: string): Promise<NotaGrupo[]> {
+  const s = await getDocs(collection(db, 'grupos', gid, 'notas'))
+  return s.docs.map((d) => ({ id: d.id, ...d.data() }) as NotaGrupo).sort((a, b) => a.creadoEn - b.creadoEn)
+}
+export const agregarNotaGrupo = (gid: string, n: Omit<NotaGrupo, 'id'>) => addDoc(collection(db, 'grupos', gid, 'notas'), n)
+export const borrarDelGrupo = (gid: string, col: 'gastos' | 'ahorros' | 'notas' | 'eventos', id: string) => deleteDoc(doc(db, 'grupos', gid, col, id))
+
+// Eventos "Con Fabi" del calendario (los ven los dos).
+export async function listarEventosGrupo(gid: string): Promise<Evento[]> {
+  const s = await getDocs(collection(db, 'grupos', gid, 'eventos'))
+  return s.docs.map((d) => ({ id: d.id, grupo_id: gid, ...d.data() }) as Evento)
+}
+export const agregarEventoGrupo = (gid: string, e: Omit<Evento, 'id' | 'grupo_id'>) => addDoc(collection(db, 'grupos', gid, 'eventos'), e)
+export const cambiarEventoGrupo = (gid: string, id: string, datos: Partial<Evento>) => updateDoc(doc(db, 'grupos', gid, 'eventos', id), datos)
+export const guardarPlan = (gid: string, plan: Record<string, number>) => updateDoc(doc(db, 'grupos', gid), { plan })
 
 export const agregarPago = (gid: string, p: Omit<PagoGrupo, 'id' | 'grupo_id'>) => addDoc(collection(db, 'grupos', gid, 'pagos'), p)
 export const borrarPago = (gid: string, id: string) => deleteDoc(doc(db, 'grupos', gid, 'pagos', id))
+
+// Ahorro juntos: grupos/{gid}/ahorros, y la meta en el documento del grupo.
+export async function listarAportes(gid: string): Promise<Aporte[]> {
+  const s = await getDocs(collection(db, 'grupos', gid, 'ahorros'))
+  return s.docs.map((d) => ({ id: d.id, ...d.data() }) as Aporte).sort((a, b) => b.fecha.localeCompare(a.fecha))
+}
+export const agregarAporte = (gid: string, a: Omit<Aporte, 'id'>) => addDoc(collection(db, 'grupos', gid, 'ahorros'), a)
+export const borrarAporte = (gid: string, id: string) => deleteDoc(doc(db, 'grupos', gid, 'ahorros', id))
+export const guardarMeta = (gid: string, meta: Meta) => updateDoc(doc(db, 'grupos', gid), { meta })
 
 // Avisa cuando alguien del grupo anota o borra algo (no al conectar).
 export function escucharGrupo(gid: string, alCambiar: () => void): () => void {
@@ -155,6 +184,7 @@ export async function cargarArrastre(mes: string): Promise<PorMoneda> {
 // Tipo de cambio de ARi que escribió la última vez (colones por dólar).
 // Los colores que eligió (se leen con el perfil).
 export const guardarTema = (tema: string) => setDoc(doc(db, 'usuarios', uid()), { tema }, { merge: true })
+export const guardarForma = (forma: string) => setDoc(doc(db, 'usuarios', uid()), { forma }, { merge: true })
 
 export type TipoARi = { compra: number; venta: number }
 

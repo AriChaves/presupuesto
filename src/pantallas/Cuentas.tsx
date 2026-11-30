@@ -29,10 +29,9 @@ export function Cuentas() {
   return (
     <div className="contenido">
       <div className="cabeza">
-        <Atras a={{ p: 'presupuesto' }} />
+        <Atras a={{ p: 'ajustes' }} />
         <div className="crece">
-          <h1>Cuentas y plantillas</h1>
-          <span className="sub">Todo se puede cambiar, agregar o borrar</span>
+          <h1 className="titulo">Cuentas y ahorros</h1>
         </div>
       </div>
       <MensajeError texto={error ?? carga.error} />
@@ -41,10 +40,8 @@ export function Cuentas() {
       ) : (
         <>
           <Ahorros sobres={d.sobres} inicial={d.tipoARi} hacer={hacer} />
-          <SobranteSeccion desdeMes={d.desdeMes} hacer={hacer} />
           <CuentasSeccion cuentas={d.cuentas} hacer={hacer} />
           <SobresSeccion sobres={d.sobres} cuentas={d.cuentas} hacer={hacer} />
-          <div className="aviso">Los gastos fijos de cada mes se editan en Mi presupuesto.</div>
         </>
       )}
     </div>
@@ -225,7 +222,7 @@ export function PlantillasSeccion(props: { tipo: 'entrada' | 'fijo'; titulo: str
   )
 }
 
-function SobranteSeccion({ desdeMes, hacer }: { desdeMes: string | null; hacer: Hacer }) {
+export function SobranteSeccion({ desdeMes, hacer }: { desdeMes: string | null; hacer: Hacer }) {
   return (
     <div className="seccion">
       <span className="lbl">Lo que sobra cada mes</span>

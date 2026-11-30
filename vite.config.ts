@@ -5,6 +5,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 // `vite build --mode android` arma la versión para el APK: sin service worker,
 // porque dentro de la app de Android no hace falta y dejaría pantallas viejas guardadas.
 export default defineConfig(({ mode }) => ({
+  // Versión que se ve en Ajustes, para saber qué app tiene instalada. Súbala junto con versionName de android/app/build.gradle.
+  define: { __VERSION__: JSON.stringify('4.0') },
   plugins: [
     react(),
     mode !== 'android' &&

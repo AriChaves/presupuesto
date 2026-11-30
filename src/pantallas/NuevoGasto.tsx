@@ -1,12 +1,23 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { agregar as agregarDoc, agregarGasto, listar } from '../datos'
 import { mensaje } from '../firebase'
-import { Atras, Cargando, MensajeError, cargarGrupos, leerMonto, nombreDe, useCarga, useSesion, type Vista } from '../comun'
-import { SIMBOLO, colones, dividir, mesDe, moverMes, type Division, type Moneda } from '../dinero'
+import { Cargando, Icono, MensajeError, cargarGrupos, leerMonto, nombreDe, useCarga, useSesion, type Vista } from '../comun'
+import { SIMBOLO, colones, dividir, fechaQuincena, mesDe, moverMes, textoFecha, type Division, type Moneda } from '../dinero'
 import type { Cuenta } from '../tipos'
 
 const PERSONAL = 'personal'
-const CATEGORIAS = ['Comidas', 'Viajes', 'Extra']
+
+function Cabeza({ volver }: { volver: Vista }) {
+  const { ir } = useSesion()
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <button type="button" className="atras" aria-label="Cerrar" onClick={() => ir(volver)}>
+        <Icono n="cerrar" />
+      </button>
+      <h1 className="titulo">Anotar un gasto</h1>
+    </div>
+  )
+}
 
 export function NuevoGasto({ grupoId, volver }: { grupoId?: string; volver: Vista }) {
   const { yo, ir } = useSesion()
@@ -18,13 +29,14 @@ export function NuevoGasto({ grupoId, volver }: { grupoId?: string; volver: Vist
   const [monto, setMonto] = useState('')
   const [desc, setDesc] = useState('')
   const [fecha, setFecha] = useState(new Date().toLocaleDateString('en-CA'))
-  const [categoria, setCategoria] = useState('Comidas')
+  const categoria = 'Extra'
   const [pagador, setPagador] = useState(yo.id)
   const [division, setDivision] = useState<Division>('mitad')
   const [manual, setManual] = useState<Record<string, string>>({})
   const [medio, setMedio] = useState('')
   const [moneda, setMoneda] = useState<Moneda>('CRC')
-  const [anotar, setAnotar] = useState(true)
+  // Su parte siempre va a su presupuesto (en Extras); el grupo no ve su presupuesto.
+  const anotar = true
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
 
@@ -36,7 +48,7 @@ export function NuevoGasto({ grupoId, volver }: { grupoId?: string; volver: Vist
   if (!d) {
     return (
       <div className="contenido">
-        <Atras a={volver} />
+        <Cabeza volver={volver} />
         <MensajeError texto={carga.error} />
         <Cargando />
       </div>
@@ -54,12 +66,14 @@ export function NuevoGasto({ grupoId, volver }: { grupoId?: string; volver: Vist
   const nombre = (id: string) => nombreDe(d.perfiles, id, yo.id)
 
   let resumen = ''
-  if (!esPersonal && total > 0 && division !== 'solo') {
+  if (!esPersonal && total > 0) {
     if (pagador === yo.id) {
       const meDeben = total - miParte
-      resumen = meDeben > 0 ? `Le van a deber ${colones(meDeben)}` : ''
-    } else {
-      resumen = miParte > 0 ? `Usted va a deberle ${colones(miParte)} a ${nombre(pagador)}` : ''
+      resumen = meDeben > 0 ? `Le van a deber ${colones(meDeben)}.` : ''
+    } else if (miParte > 0) {
+      // Lo que debe a otra persona se paga con la quincena del 30 del mes siguiente.
+      const paga = fechaQuincena(moverMes(mesDe(new Date(fecha + 'T12:00')), 1), 30)
+      resumen = `Le toca ${colones(miParte)}. Se suma a lo que le paga a ${nombre(pagador)} el ${textoFecha(paga)}.`
     }
   }
 
@@ -113,41 +127,30 @@ export function NuevoGasto({ grupoId, volver }: { grupoId?: string; volver: Vist
 
   return (
     <form className="contenido" onSubmit={guardar}>
-      <div className="cabeza">
-        <Atras a={volver} />
-        <div className="crece">
-          <h1>Nuevo gasto</h1>
-        </div>
-      </div>
+      <Cabeza volver={volver} />
 
-      <label className="campo" style={{ alignItems: 'center' }}>
-        <span>Monto</span>
-        <input className="inp-monto num" inputMode="decimal" placeholder={`${SIMBOLO[esPersonal ? moneda : 'CRC']}0`} value={monto} onChange={(e) => setMonto(e.target.value)} autoFocus />
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
         {esPersonal ? (
-          <div className="segs" style={{ justifyContent: 'center' }}>
-            <button type="button" className={`seg ${moneda === 'CRC' ? 'on' : ''}`} style={{ flex: '0 0 120px' }} onClick={() => setMoneda('CRC')}>₡ Colones</button>
-            <button type="button" className={`seg ${moneda === 'USD' ? 'on' : ''}`} style={{ flex: '0 0 120px' }} onClick={() => setMoneda('USD')}>$ Dólares</button>
+          <div className="segs" style={{ flexWrap: 'nowrap' }}>
+            <button type="button" className={`seg ${moneda === 'CRC' ? 'on' : ''}`} style={{ width: 64 }} aria-label="Colones" onClick={() => setMoneda('CRC')}>₡</button>
+            <button type="button" className={`seg ${moneda === 'USD' ? 'on' : ''}`} style={{ width: 64 }} aria-label="Dólares" onClick={() => setMoneda('USD')}>$</button>
           </div>
         ) : (
           <span className="suave peq">Los gastos de grupo van en colones.</span>
         )}
-      </label>
+        <input className="inp-monto num" inputMode="decimal" placeholder={`${SIMBOLO[esPersonal ? moneda : 'CRC']}0`} value={monto} onChange={(e) => setMonto(e.target.value)} aria-label="Monto" autoFocus />
+      </div>
 
       <label className="campo">
-        <span>Descripción</span>
-        <input className="inp" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Ej.: Arbys" />
-      </label>
-
-      <label className="campo">
-        <span>Fecha</span>
-        <input className="inp" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        <span>¿En qué?</span>
+        <input className="inp" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Ej.: Uber · Calle 148" />
       </label>
 
       <div className="campo">
-        <span>Grupo</span>
-        <div className="segs">
+        <span>¿De quién es?</span>
+        <div className="segs" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
           <button type="button" className={`seg ${esPersonal ? 'on' : ''}`} onClick={() => setGrupo(PERSONAL)}>
-            Mi presupuesto
+            Solo mío
           </button>
           {d.grupos.map((g) => (
             <button type="button" key={g.id} className={`seg ${grupo === g.id ? 'on' : ''}`} onClick={() => (setGrupo(g.id), setPagador(yo.id))}>
@@ -159,17 +162,6 @@ export function NuevoGasto({ grupoId, volver }: { grupoId?: string; volver: Vist
 
       {!esPersonal && (
         <>
-          <div className="campo">
-            <span>Categoría</span>
-            <div className="segs">
-              {CATEGORIAS.map((c) => (
-                <button type="button" key={c} className={`seg ${categoria === c ? 'on' : ''}`} onClick={() => setCategoria(c)}>
-                  {c}
-                </button>
-              ))}
-            </div>
-          </div>
-
           <div className="campo">
             <span>¿Quién pagó?</span>
             <div className="segs">
@@ -191,7 +183,7 @@ export function NuevoGasto({ grupoId, volver }: { grupoId?: string; volver: Vist
                 Por partes
               </button>
               <button type="button" className={`seg ${division === 'solo' ? 'on' : ''}`} onClick={() => setDivision('solo')}>
-                Es solo de quien pagó
+                Todo de quien pagó
               </button>
             </div>
           </div>
@@ -232,21 +224,16 @@ export function NuevoGasto({ grupoId, volver }: { grupoId?: string; volver: Vist
         </div>
       )}
 
-      {resumen && <div className="aviso" style={{ background: 'var(--verde-claro)', fontSize: 15, color: 'var(--tinta)' }}>{resumen}</div>}
+      {resumen && <div className="aviso" style={{ background: 'var(--verde-claro)', fontSize: 14, color: 'var(--verde)' }}>{resumen}</div>}
 
-      {!esPersonal && (
-        <label className="card pad" style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <span className="crece" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <span>Anotar mi parte en Mi presupuesto</span>
-            <span className="suave peq">Va a Gastos extras ({colones(miParte)}) · el grupo no ve su presupuesto</span>
-          </span>
-          <input type="checkbox" checked={anotar} onChange={(e) => setAnotar(e.target.checked)} style={{ width: 22, height: 22, accentColor: 'var(--verde)' }} />
-        </label>
-      )}
+      <label className="campo">
+        <span>Fecha</span>
+        <input className="inp" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+      </label>
 
       <MensajeError texto={error} />
       <button className="btn verde" disabled={guardando}>
-        Guardar gasto
+        Guardar
       </button>
     </form>
   )

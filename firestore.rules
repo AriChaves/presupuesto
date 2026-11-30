@@ -48,7 +48,7 @@ service cloud.firestore {
 
       match /{subcoleccion}/{id} {
         allow read, write: if request.auth != null
-          && (subcoleccion == 'gastos' || subcoleccion == 'pagos')
+          && (subcoleccion == 'gastos' || subcoleccion == 'pagos' || subcoleccion == 'ahorros' || subcoleccion == 'notas' || subcoleccion == 'eventos')
           && yo() in get(/databases/$(database)/documents/grupos/$(gid)).data.miembros;
       }
     }

@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { agregar as agregarDoc, borrar, cambiar, listar, misGrupos, where } from '../datos'
-import { BotonBorrar, Cargando, MensajeError, leerMonto, useCarga, useHacer, useSesion } from '../comun'
-import { colones, dinero, faltaDe, fechaQuincena, mesDe, moverMes, proximosPagos, textoFecha, type ProximoPago, type Vencimiento } from '../dinero'
+import { BotonBorrar, Cargando, Icono, MensajeError, leerMonto, useCarga, useHacer, useSesion } from '../comun'
+import { colones, dinero, faltaDe, fechaQuincena, mesDe, moverMes, proximosPagos, sumarPorMoneda, textoFecha, textoMonedas, type ProximoPago, type Vencimiento } from '../dinero'
 import type { Cuenta, Prestamo, Renglon } from '../tipos'
+import { enCelular } from '../avisos'
 
 // Gastos fijos sin pagar este mes + cuotas de préstamos que debo.
-export async function cargarVencimientos(): Promise<ProximoPago[]> {
+// `hasta`: hasta qué fecha (por defecto, fin de este mes). Los avisos del celular miran más adelante.
+export async function cargarVencimientos(hasta?: Date): Promise<ProximoPago[]> {
   const hoy = new Date()
   const mes = mesDe(hoy)
   // El mes que viene también: su quincena del 30 cae a fin de este mes.
@@ -18,7 +20,7 @@ export async function cargarVencimientos(): Promise<ProximoPago[]> {
   // Gastos fijos y lo que se le debe a un grupo: por quincena (30 del mes anterior o 15 del mes). Lo demás: ese día de su mes.
   const fechaDe = (x: Renglon) =>
     x.tipo === 'fijo' || x.grupo_id ? fechaQuincena(x.mes, x.dia_vence!) : new Date(Number(x.mes.slice(0, 4)), Number(x.mes.slice(5)) - 1, x.dia_vence!)
-  const limite = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0)
+  const limite = hasta ?? new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0)
   const pendientes = [...renglones, ...siguiente].filter((x) => !x.hecho && x.dia_vence && fechaDe(x) <= limite)
   // Lo de un grupo se paga junto: una sola línea por grupo, día y moneda.
   const juntos = new Map<string, Vencimiento>()
@@ -62,12 +64,46 @@ export function ListaPagos({ pagos, max }: { pagos: ProximoPago[]; max?: number 
 
 const AVISO_KEY = 'avisos-activados'
 
+const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
+
+// Los pagos por fecha: un bloque por día con lo que se paga y el total.
+function Calendario({ pagos }: { pagos: ProximoPago[] }) {
+  const porFecha = new Map<number, ProximoPago[]>()
+  for (const p of pagos) porFecha.set(p.fecha.getTime(), [...(porFecha.get(p.fecha.getTime()) ?? []), p])
+  if (porFecha.size === 0) return <div className="card vacio">Nada pendiente.</div>
+  return (
+    <div className="card" style={{ overflow: 'hidden' }}>
+      {[...porFecha.values()].map((ps) => {
+        const f = ps[0].fecha
+        const fin = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate()
+        const titulo = f.getDate() >= 13 && f.getDate() <= 15 ? 'Quincena del 15' : f.getDate() >= fin - 2 ? 'Fin de mes' : `Día ${f.getDate()}`
+        const total = sumarPorMoneda(ps)
+        return (
+          <div key={f.getTime()} className="renglon" style={{ minHeight: 64, alignItems: 'flex-start', padding: '10px 14px', cursor: 'default' }}>
+            <span style={{ width: 48, display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
+              <strong className={`num ${ps[0].dias < 0 ? 'debe' : ''}`} style={{ fontSize: 20 }}>{f.getDate()}</strong>
+              <span className="suave" style={{ fontSize: 11 }}>{DIAS_CORTOS[f.getDay()]} {textoFecha(f).split(' ')[1]}</span>
+            </span>
+            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <strong>{titulo}</strong>
+              <span className={`peq ${ps[0].dias < 0 ? 'debe' : 'suave'}`}>{ps[0].estado}</span>
+              <span className="suave peq">{ps.map((p) => `${p.nombre} ${dinero(p.monto, p.moneda)}`).join(' · ')}</span>
+            </span>
+            <strong className="num">{textoMonedas(total)}</strong>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 export function Pagos() {
-  const { yo } = useSesion()
+  const { ir } = useSesion()
   const [error, setError] = useState<string | null>(null)
   const [dir, setDir] = useState<'debo' | 'me_deben'>('debo')
   const carga = useCarga(async () => {
-    const [vencimientos, prestamos, cuentas] = await Promise.all([cargarVencimientos(), listar<Prestamo>('prestamos'), listar<Cuenta>('cuentas')])
+    const hoy = new Date()
+    const [vencimientos, prestamos, cuentas] = await Promise.all([cargarVencimientos(new Date(hoy.getFullYear(), hoy.getMonth() + 2, 0)), listar<Prestamo>('prestamos'), listar<Cuenta>('cuentas')])
     return { vencimientos, prestamos, cuentas }
   }, [])
   const [avisos, setAvisos] = useState(() => typeof Notification !== 'undefined' && Notification.permission === 'granted' && localStorage.getItem(AVISO_KEY) === '1')
@@ -86,23 +122,21 @@ export function Pagos() {
   const d = carga.datos
   return (
     <div className="contenido">
-      <div className="cabeza">
-        <div className="crece">
-          <h1>Préstamos y pagos</h1>
-          <span className="sub">Hola, {yo.nombre}</span>
-        </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <button className="atras" aria-label="Volver" onClick={() => ir({ p: 'inicio' })}>
+          <Icono n="atras" />
+        </button>
+        <h1 className="titulo">Próximos pagos</h1>
       </div>
       <MensajeError texto={error ?? carga.error} />
       {!d ? (
         <Cargando />
       ) : (
         <>
-          <div className="seccion">
-            <span className="lbl">Próximos pagos de este mes</span>
-            <div className="card">
-              <ListaPagos pagos={d.vencimientos} />
-            </div>
-            <span className="suave peq">Salen de los gastos fijos con día de vencimiento que no ha marcado como pagados, y de las cuotas de sus préstamos.</span>
+          <Calendario pagos={d.vencimientos} />
+          <div className="aviso" style={{ background: 'var(--verde-claro)', color: 'var(--verde)' }}>
+            Si el 15 o el fin de mes cae sábado o domingo, se paga el <strong>viernes antes</strong>.
+            {enCelular() ? ' Le avisamos el día antes a las 7 p. m. y el mismo día a las 8 a. m.' : ''}
           </div>
 
           <div className="seccion">
@@ -119,6 +153,7 @@ export function Pagos() {
             <NuevoPrestamo dir={dir} hacer={hacer} />
           </div>
 
+          {!enCelular() && (
           <div className="seccion">
             <span className="lbl">Recordatorios</span>
             <div className="card pad">
@@ -130,9 +165,10 @@ export function Pagos() {
                   <button className="btn verde" onClick={activarAvisos}>Activar avisos</button>
                 </>
               )}
-              <span className="suave peq">En esta primera versión el aviso sale al abrir la app. Los avisos con la app cerrada vienen en la próxima versión.</span>
+              <span className="suave peq">En el navegador el aviso sale al abrir la app. En la app del celular llega aunque esté cerrada.</span>
             </div>
           </div>
+          )}
         </>
       )}
     </div>

@@ -47,19 +47,10 @@ export function Entrar() {
   return (
     <div className="app">
       <form className="contenido" onSubmit={enviar} style={{ justifyContent: 'center' }}>
-        <div className="cabeza">
-          <div className="crece">
-            <h1>Presupuesto</h1>
-            <span className="sub">Su presupuesto y los gastos que comparte</span>
-          </div>
-        </div>
-        <div className="segs" role="tablist">
-          <button type="button" className={`seg ${modo === 'entrar' ? 'on' : ''}`} onClick={() => setModo('entrar')}>
-            Entrar
-          </button>
-          <button type="button" className={`seg ${modo === 'crear' ? 'on' : ''}`} onClick={() => setModo('crear')}>
-            Crear cuenta
-          </button>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, paddingBottom: 8 }}>
+          <div aria-hidden="true" style={{ width: 72, height: 72, borderRadius: 22, background: 'var(--verde)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 34, fontWeight: 800 }}>₡</div>
+          <h1 className="titulo" style={{ fontSize: 26 }}>Presupuesto</h1>
+          <span className="suave" style={{ fontSize: 14, textAlign: 'center' }}>{modo === 'entrar' ? 'Su plata por quincena, en colones y dólares' : 'Crear cuenta nueva'}</span>
         </div>
         {modo === 'crear' && (
           <label className="campo">
@@ -105,6 +96,12 @@ export function Entrar() {
             Olvidé mi contraseña
           </button>
         )}
+        <div className="suave" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 4, fontSize: 14 }}>
+          {modo === 'entrar' ? '¿Primera vez?' : '¿Ya tiene cuenta?'}
+          <button type="button" className="btn texto" style={{ fontWeight: 700 }} onClick={() => (setModo(modo === 'entrar' ? 'crear' : 'entrar'), setError(null), setAviso(null))}>
+            {modo === 'entrar' ? 'Crear cuenta' : 'Entrar'}
+          </button>
+        </div>
       </form>
     </div>
   )

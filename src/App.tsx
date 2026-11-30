@@ -2,30 +2,56 @@ import { useEffect, useState } from 'react'
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
 import { auth, configurado } from './firebase'
 import { aceptarInvitaciones, guardarPerfil, leerPerfil } from './datos'
-import { Icono, Sesion, type Vista } from './comun'
+import { Sesion, type Vista } from './comun'
 import type { Perfil } from './tipos'
-import { aplicarTema } from './temas'
 import { Entrar } from './pantallas/Entrar'
-import { Inicio } from './pantallas/Inicio'
-import { Presupuesto } from './pantallas/Presupuesto'
+import { Sobres } from './pantallas/Sobres'
+import { Calendario } from './pantallas/Calendario'
+import { Casa } from './pantallas/Casa'
+import { Juntos } from './pantallas/Juntos'
+import { Deudas } from './pantallas/Deudas'
+import { Notas } from './pantallas/Notas'
+import { NotaRapida } from './pantallas/NotaRapida'
+import { Mes } from './pantallas/Mes'
+import { EditarRenglon } from './pantallas/EditarRenglon'
+import { Ajustes, Plantillas } from './pantallas/Ajustes'
+import { PantallaCambiar } from './pantallas/Cambiar'
 import { Cuentas } from './pantallas/Cuentas'
 import { Grupos, GrupoDetalle } from './pantallas/Grupos'
 import { NuevoGasto } from './pantallas/NuevoGasto'
 import { Pagos } from './pantallas/Pagos'
 
-const TABS: { p: Vista['p']; t: string; i: string }[] = [
-  { p: 'inicio', t: 'Inicio', i: 'inicio' },
-  { p: 'presupuesto', t: 'Presupuesto', i: 'presupuesto' },
-  { p: 'grupos', t: 'Grupos', i: 'grupos' },
-  { p: 'pagos', t: 'Pagos', i: 'pagos' },
+// Barra de abajo (diseno/DISENO.md): Sobres · Calendario · + · Juntos · Más.
+const TABS: { p: Vista['p']; t: string }[] = [
+  { p: 'inicio', t: 'Sobres' },
+  { p: 'calendario', t: 'Calendario' },
+  { p: 'juntos', t: 'Juntos' },
+  { p: 'ajustes', t: 'Más' },
 ]
 
-const TAB_DE: Partial<Record<Vista['p'], Vista['p']>> = { cuentas: 'presupuesto', grupo: 'grupos', gasto: 'grupos' }
+const TAB_DE: Partial<Record<Vista['p'], Vista['p']>> = {
+  mes: 'inicio',
+  renglon: 'inicio',
+  cuentas: 'ajustes',
+  plantillas: 'ajustes',
+  cambiar: 'ajustes',
+  deudas: 'ajustes',
+  notas: 'ajustes',
+  grupos: 'juntos',
+  casa: 'juntos',
+  pagos: 'ajustes',
+  grupo: 'juntos',
+  gasto: 'inicio',
+}
+// Pantallas que se ven solas, sin el menú de abajo.
+const SIN_MENU: Vista['p'][] = ['renglon', 'gasto', 'cambiar', 'plantillas', 'cuentas']
 
 export function App() {
   const [sesion, setSesion] = useState<User | null | undefined>(undefined)
   const [yo, setYo] = useState<Perfil | null>(null)
   const [vista, setVista] = useState<Vista>({ p: 'inicio' })
+  // La nota rápida se abre encima de cualquier pantalla (barra de nota, botón + o Juntos).
+  const [nota, setNota] = useState<{ texto: string; juntos: boolean; vez: number } | null>(null)
 
   useEffect(() => {
     if (!configurado) return
@@ -38,8 +64,6 @@ export function App() {
       return
     }
     cargarPerfil(sesion).then((p) => {
-      // Los colores van con la cuenta: en otro celular abre con los mismos.
-      if (p?.tema) aplicarTema(p.tema)
       setYo(p)
     })
   }, [sesion])
@@ -66,25 +90,38 @@ export function App() {
 
   const activo = TAB_DE[vista.p] ?? vista.p
   return (
-    <Sesion.Provider value={{ yo, ir: setVista, salir: () => signOut(auth) }}>
+    <Sesion.Provider value={{ yo, ir: setVista, salir: () => signOut(auth), abrirNota: (texto = '', juntos = false) => setNota({ texto, juntos, vez: Date.now() }) }}>
       <div className="app">
-        {vista.p === 'inicio' && <Inicio />}
-        {vista.p === 'presupuesto' && <Presupuesto />}
+        {vista.p === 'inicio' && <Sobres key={nota ? 'n' : 's'} />}
+        {vista.p === 'juntos' && <Juntos key={nota ? 'n' : 's'} />}
+        {vista.p === 'deudas' && <Deudas />}
+        {vista.p === 'calendario' && <Calendario />}
+        {vista.p === 'casa' && <Casa id={vista.id} />}
+        {vista.p === 'notas' && <Notas key={nota ? 'n' : 's'} />}
+        {vista.p === 'mes' && <Mes key={`${vista.mes}-${vista.pestana}`} mesInicial={vista.mes} pestanaInicial={vista.pestana} />}
+        {vista.p === 'renglon' && <EditarRenglon mes={vista.mes} tipo={vista.tipo} id={vista.id} />}
+        {vista.p === 'ajustes' && <Ajustes />}
+        {vista.p === 'plantillas' && <Plantillas />}
+        {vista.p === 'cambiar' && <PantallaCambiar mes={vista.mes} />}
         {vista.p === 'cuentas' && <Cuentas />}
         {vista.p === 'grupos' && <Grupos />}
         {vista.p === 'grupo' && <GrupoDetalle id={vista.id} />}
         {vista.p === 'gasto' && <NuevoGasto grupoId={vista.grupoId} volver={vista.volver} />}
         {vista.p === 'pagos' && <Pagos />}
-        <nav className="nav" aria-label="Secciones">
-          <div>
-            {TABS.map((t) => (
-              <button key={t.p} className={`tab ${activo === t.p ? 'on' : ''}`} onClick={() => setVista({ p: t.p } as Vista)} aria-current={activo === t.p ? 'page' : undefined}>
-                <Icono n={t.i} />
-                {t.t}
-              </button>
-            ))}
+        {!SIN_MENU.includes(vista.p) && (
+          <div className="barra-abajo">
+            <nav aria-label="Secciones">
+              {TABS.slice(0, 2).map((x) => (
+                <button key={x.p} className={`tab2 ${activo === x.p ? 'on' : ''}`} onClick={() => setVista({ p: x.p } as Vista)} aria-current={activo === x.p ? 'page' : undefined}>{x.t}</button>
+              ))}
+              <button className="mas-nota" aria-label="Nota rápida" onClick={() => setNota({ texto: '', juntos: false, vez: Date.now() })}>+</button>
+              {TABS.slice(2).map((x) => (
+                <button key={x.p} className={`tab2 ${activo === x.p ? 'on' : ''}`} onClick={() => setVista({ p: x.p } as Vista)} aria-current={activo === x.p ? 'page' : undefined}>{x.t}</button>
+              ))}
+            </nav>
           </div>
-        </nav>
+        )}
+        {nota && <NotaRapida key={nota.vez} inicial={nota.texto} juntos={nota.juntos} alCerrar={() => setNota(null)} />}
       </div>
     </Sesion.Provider>
   )

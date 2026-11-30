@@ -2,19 +2,31 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { mensaje } from './firebase'
 import { gastosYPagos, misGrupos } from './datos'
 import { SIMBOLO, fechaQuincena, textoFecha, type Moneda } from './dinero'
-import type { Gasto, Grupo, Miembro, PagoGrupo, Perfil } from './tipos'
+import type { Gasto, Grupo, Miembro, PagoGrupo, Perfil, TipoRenglon } from './tipos'
+
+export type Pestana = 'fijo' | 'transporte' | 'extra' | 'entrada'
 
 // ───────────── Navegación ─────────────
 export type Vista =
   | { p: 'inicio' }
-  | { p: 'presupuesto' }
+  | { p: 'mes'; mes?: string; pestana?: Pestana }
+  | { p: 'renglon'; mes: string; tipo: TipoRenglon; id?: string }
+  | { p: 'cambiar'; mes: string }
+  | { p: 'ajustes' }
+  | { p: 'juntos' }
+  | { p: 'calendario' }
+  | { p: 'casa'; id: string }
+  | { p: 'deudas' }
+  | { p: 'notas' }
+  | { p: 'plantillas' }
   | { p: 'cuentas' }
   | { p: 'grupos' }
   | { p: 'grupo'; id: string }
   | { p: 'gasto'; grupoId?: string; volver: Vista }
   | { p: 'pagos' }
 
-type Ctx = { yo: Perfil; ir: (v: Vista) => void; salir: () => void }
+// abrirNota: abre la nota rápida (con un texto ya escrito si viene). juntos: es de los dos.
+type Ctx = { yo: Perfil; ir: (v: Vista) => void; salir: () => void; abrirNota: (texto?: string, juntos?: boolean) => void }
 export const Sesion = createContext<Ctx>(null as unknown as Ctx)
 export const useSesion = () => useContext(Sesion)
 
@@ -116,6 +128,14 @@ const ICONOS: Record<string, ReactNode> = {
   atras: <path d="M15 5l-7 7 7 7" />,
   mas: <path d="M12 5v14M5 12h14" />,
   check: <path d="M5 12l5 5 9-10" />,
+  mes: <path d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4" />,
+  cerrar: <path d="M6 6l12 12M18 6L6 18" />,
+  ajustes: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+    </>
+  ),
   candado: (
     <>
       <path d="M7 11V8a5 5 0 0 1 10 0v3" />

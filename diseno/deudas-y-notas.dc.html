@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Deudas y préstamos — a quién, para qué y lo que ve Fabi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1E1B18}a:hover{color:#000000}
+.ph{width:390px;height:844px;border-radius:36px;overflow:hidden;background:#FFFFFF;box-shadow:0 20px 50px rgba(40,30,20,.16);display:flex;flex-direction:column;position:relative;font-family:Inter,sans-serif;color:#1E1B18}
+.in{padding:24px 20px 0;display:flex;flex-direction:column;gap:12px}
+.lbl{font:700 18px 'Space Grotesk',sans-serif;color:#1E1B18}
+.ttl{font:700 26px 'Space Grotesk',sans-serif;letter-spacing:-.5px}
+.num{font-family:'Space Grotesk',sans-serif;font-weight:700}
+.h{font:700 16px 'Space Grotesk',sans-serif}
+.sm{font-size:13px;font-weight:600;color:#5E5850}
+.t1{font-size:15px;font-weight:600}
+.t2{font-size:12px;color:#5E5850;font-weight:500}
+.amt{font-size:15px;font-weight:700;white-space:nowrap}
+.mas{color:#1F6B48}
+.menos{color:#A3341C}
+.soft{border:2px solid #EEE9E2;border-radius:18px;padding:12px 14px}
+.line{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #F0ECE6}
+.line:last-child{border-bottom:none}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.av{width:36px;height:36px;border-radius:18px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pill{height:44px;padding:0 16px;border-radius:22px;border:none;background:#1E1B18;color:#FFFFFF;font:700 14px Inter,sans-serif}
+.pill.w{background:#FFFFFF;color:#1E1B18;border:2px solid #1E1B18}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:2px solid #EEE9E2;background:#FFFFFF;font:700 14px Inter,sans-serif;color:#1E1B18;display:flex;align-items:center;gap:6px}
+.chip.on{border-color:#1E1B18;background:#F4F1EC}
+.fld{height:50px;border-radius:14px;border:2px solid #EEE9E2;padding:0 14px;font:600 15px Inter,sans-serif;color:#1E1B18;box-sizing:border-box;width:100%;display:flex;align-items:center}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;background:#F4F1EC;border-radius:16px;padding:4px}
+.sg{height:44px;border-radius:12px;border:none;background:transparent;font:700 14px Inter,sans-serif;color:#5E5850}
+.sg.on{background:#1E1B18;color:#FFFFFF}
+.tag{font-size:11px;font-weight:700;padding:3px 7px;border-radius:7px;background:#F4F1EC;color:#3D3830}
+.nav{position:absolute;left:16px;right:16px;bottom:16px;height:62px;border-radius:31px;background:#1E1B18;display:flex;align-items:center;justify-content:space-between;padding:0 7px}
+.tab{text-decoration:none;height:48px;padding:0 11px;border-radius:24px;color:#FFFFFF;font-size:12px;font-weight:700;display:flex;align-items:center}
+.tab.on{background:#FFFFFF;color:#1E1B18}
+.plus{text-decoration:none;width:48px;height:48px;border-radius:24px;background:#FFD59E;color:#1E1B18;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:600}
+</style>
+</helmet>
+<div style="width: 2286px; height: 1100px; box-sizing: border-box; background: #F1ECE4; padding: 56px; display: flex; flex-direction: column; gap: 32px; font-family: Inter, sans-serif; color: #1E1B18">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <span style="font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; letter-spacing: -1px">Deudas y préstamos</span>
+    <span style="font-size: 20px; color: #5E5850">Cada deuda dice a quién y para qué. Con Fabi se descuenta solo y queda un número. Y todo se puede anotar como nota: se guarda y se acomoda donde va.</span>
+  </div>
+  <div style="display: flex; gap: 56px">
+
+    <!-- 1 LISTA -->
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">1 · Quién me debe y a quién debo</span>
+      <div class="ph"><div class="in">
+        <span class="ttl">Deudas</span>
+        <div class="grid2">
+          <div class="soft" style="background: #EEF6F1; border-color: #EEF6F1; display: flex; flex-direction: column; gap: 2px"><span class="sm">Me deben</span><span class="num mas" style="font-size: 24px">₡10.000</span><span class="t2">1 persona</span></div>
+          <div class="soft" style="background: #FFE9E2; border-color: #FFE9E2; display: flex; flex-direction: column; gap: 2px"><span class="sm">Yo debo</span><span class="num menos" style="font-size: 24px">₡29.500</span><span class="t2">2 personas</span></div>
+        </div>
+        <span class="h">Por persona</span>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{personas}}" as="p" hint-placeholder-count="3">
+            <div class="soft" style="display: flex; flex-direction: column; gap: 6px">
+              <div style="display: flex; align-items: center; gap: 10px"><span class="av" style="background: {{p.bg}}; color: {{p.fg}}">{{p.i}}</span><div style="display: flex; flex-direction: column; flex-grow: 1"><span class="t1" style="font-weight: 700">{{p.n}}</span><span class="t2">{{p.estado}}</span></div><span class="amt" style="color: {{p.c}}">{{p.neto}}</span></div>
+              <sc-for list="{{p.items}}" as="it" hint-placeholder-count="2"><div style="display: flex; justify-content: space-between; font-size: 13px; padding-left: 46px"><span style="color: #3D3830">{{it.para}}</span><span style="font-weight: 700; color: {{it.c}}">{{it.m}}</span></div></sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <nav class="nav"><a class="tab" href="#">Sobres</a><a class="tab" href="#">Calendario</a><a class="plus" href="#" aria-label="Nota rápida">+</a><a class="tab" href="#">Juntos</a><a class="tab on" href="#">Más</a></nav></div>
+    </div>
+
+    <!-- 2 NUEVO -->
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">2 · Anotar préstamo</span>
+      <div class="ph"><div class="in" style="gap: 14px; flex-grow: 1; padding-bottom: 22px">
+        <span class="ttl">Nuevo préstamo</span>
+        <div class="seg"><button class="sg">Yo presté</button><button class="sg on">Me prestaron</button></div>
+        <span class="sm" style="color: #1E1B18; font-weight: 700">¿Quién?</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: -6px"><button class="chip on"><span class="av" style="width: 22px; height: 22px; font-size: 11px; background: #5562D9; color: #FFFFFF">F</span>Fabi</button><button class="chip">Mamá</button><button class="chip">Josué</button><button class="chip" style="border-style: dashed">+ Otra persona</button></div>
+        <label class="sm" for="para" style="color: #1E1B18; font-weight: 700">¿Para qué?</label>
+        <input id="para" class="fld" style="margin-top: -8px" value="Entradas del concierto">
+        <div class="grid2">
+          <div style="display: flex; flex-direction: column; gap: 6px"><span class="sm" style="color: #1E1B18; font-weight: 700">Monto</span><span class="fld num" style="font-size: 20px">₡20.000</span></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><span class="sm" style="color: #1E1B18; font-weight: 700">Lo pago el</span><span class="fld">15 dic</span></div>
+        </div>
+        <span class="sm" style="color: #1E1B18; font-weight: 700">¿Cómo lo pago?</span>
+        <div class="seg" style="margin-top: -6px"><button class="sg on">De una vez</button><button class="sg">En partes</button></div>
+        <div style="background: #EEF0FF; border-radius: 16px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start"><span class="av" style="width: 28px; height: 28px; font-size: 12px; background: #5562D9; color: #FFFFFF">F</span><span style="font-size: 13px; line-height: 1.45; color: #2E3266; font-weight: 500">Fabi tiene la app: le va a salir <strong>"Ari te debe ₡20.000 · Entradas del concierto"</strong>. Mamá y Josué no la tienen, así que esas deudas solo las ve usted.</span></div>
+        <div class="soft" style="font-size: 13px; color: #3D3830; line-height: 1.5; padding: 10px 14px"><strong>También con nota rápida:</strong> "fabi me prestó 20000 concierto" o "le presté 10000 a mamá técnico"</div>
+        <button class="pill" style="height: 56px; border-radius: 28px; font-size: 16px; margin-top: auto">Guardar</button>
+      </div></div>
+    </div>
+
+    <!-- 3 DETALLE CON FABI -->
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">3 · Cuentas con Fabi (Ari)</span>
+      <div class="ph"><div class="in">
+        <div style="display: flex; align-items: center; gap: 10px"><span class="av" style="background: #5562D9; color: #FFFFFF">F</span><span class="ttl" style="font-size: 24px">Con Fabi</span></div>
+        <div class="soft" style="display: flex; flex-direction: column; gap: 8px; padding: 14px 16px">
+          <div style="display: flex; justify-content: space-between"><span class="t1">Usted le debe a Fabi</span><span class="amt menos">₡20.000</span></div>
+          <div style="display: flex; justify-content: space-between"><span class="t1">Fabi le debe a usted</span><span class="amt mas">₡5.500</span></div>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #5E5850"><span style="flex-grow: 1; height: 0; border-top: 2px dashed #DCD5CB"></span>se descuentan ₡5.500<span style="flex-grow: 1; height: 0; border-top: 2px dashed #DCD5CB"></span></div>
+          <div style="background: #FFE9E2; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px"><span class="sm" style="color: #6B2414">Queda</span><span class="num" style="font-size: 26px; line-height: 1.1">Usted le debe ₡14.500</span></div>
+          <div style="display: flex; gap: 8px"><button class="pill" style="flex-grow: 1">Pagar ₡14.500</button><button class="pill w">Abonar</button></div>
+        </div>
+        <span class="h">Cómo se fue descontando</span>
+        <div class="soft" style="padding: 2px 14px">
+          <sc-for list="{{fabiAri}}" as="m" hint-placeholder-count="4"><div class="line"><div style="display: flex; flex-direction: column; flex-grow: 1; gap: 2px"><span class="t1">{{m.para}}</span><span style="display: flex; gap: 6px; align-items: center"><span class="tag">{{m.tipo}}</span><span class="t2">{{m.f}}</span></span></div><div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span class="amt" style="color: {{m.c}}">{{m.m}}</span><span class="t2">{{m.queda}}</span></div></div></sc-for>
+        </div>
+        <span class="t2" style="line-height: 1.5">Si un día Fabi queda debiendo más, se da vuelta solo y sale "Fabi le debe".</span>
+      </div>
+      <nav class="nav"><a class="tab" href="#">Sobres</a><a class="tab" href="#">Calendario</a><a class="plus" href="#" aria-label="Nota rápida">+</a><a class="tab on" href="#">Juntos</a><a class="tab" href="#">Más</a></nav></div>
+    </div>
+
+    <!-- 4 LO QUE VE FABI -->
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">4 · Lo que ve Fabi en su celular</span>
+      <div class="ph" style="background: #F6F6FB"><div class="in">
+        <div style="background: #1E1B18; color: #FFFFFF; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; font-weight: 600; color: #CFCAC2">Ari anotó ahora</span><span style="font-size: 14px; font-weight: 600">Te debe ₡20.000 · Entradas del concierto</span><div style="display: flex; gap: 8px; margin-top: 6px"><button class="pill" style="height: 36px; background: #FFFFFF; color: #1E1B18; font-size: 13px">Está bien</button><button class="pill" style="height: 36px; background: transparent; border: 1.5px solid #CFCAC2; font-size: 13px">No es así</button></div></div>
+        <span class="ttl" style="font-size: 24px">Hola, Fabi</span>
+        <div class="soft" style="background: #FFFFFF; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px">
+          <div style="display: flex; justify-content: space-between"><span class="t1">Ari te debe</span><span class="amt mas">₡20.000</span></div>
+          <div style="display: flex; justify-content: space-between"><span class="t1">Tú le debes a Ari</span><span class="amt menos">₡5.500</span></div>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #5E5850"><span style="flex-grow: 1; height: 0; border-top: 2px dashed #DCD5CB"></span>se descuentan ₡5.500<span style="flex-grow: 1; height: 0; border-top: 2px dashed #DCD5CB"></span></div>
+          <div style="background: #EEF6F1; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px"><span class="sm" style="color: #1F5C3E">Queda</span><span class="num mas" style="font-size: 26px; line-height: 1.1">Ari te debe ₡14.500</span></div>
+        </div>
+        <span class="h">Cómo se fue descontando</span>
+        <div class="soft" style="padding: 2px 14px; background: #FFFFFF">
+          <sc-for list="{{fabiVe}}" as="m" hint-placeholder-count="4"><div class="line"><div style="display: flex; flex-direction: column; flex-grow: 1; gap: 2px"><span class="t1">{{m.para}}</span><span class="t2">{{m.f}}</span></div><div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span class="amt" style="color: {{m.c}}">{{m.m}}</span><span class="t2">{{m.queda}}</span></div></div></sc-for>
+        </div>
+        <div class="soft" style="background: #FFFFFF; font-size: 13px; color: #3D3830; line-height: 1.45; padding: 10px 14px">Fabi solo ve lo de los dos. Sus sobres son solo suyos.</div>
+      </div></div>
+    </div>
+
+    <!-- 5 NOTAS SE ACOMODAN -->
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">5 · Notas: se guardan y se acomodan solas</span>
+      <div class="ph">
+        <div style="padding: 22px 20px 8px; display: flex; flex-direction: column; gap: 2px"><span class="ttl" style="font-size: 24px">Notas</span><span class="t2">Escriba como hable. Toque una nota para cambiarla.</span></div>
+        <div style="flex-grow: 1; padding: 0 16px; display: flex; flex-direction: column; gap: 6px; justify-content: flex-end; padding-bottom: 150px">
+          <sc-for list="{{notas}}" as="n" hint-placeholder-count="6">
+            <span style="align-self: flex-end; background: #1E1B18; color: #FFFFFF; border-radius: 16px 16px 4px 16px; padding: 8px 12px; font-size: 14px; font-weight: 600; max-width: 80%">{{n.txt}}</span>
+            <span style="align-self: flex-start; display: flex; align-items: center; gap: 8px; background: {{n.bg}}; border-radius: 12px; padding: 7px 10px; font-size: 12px; font-weight: 600; color: #1E1B18; max-width: 90%"><span style="font-weight: 800">→ {{n.donde}}</span><span style="color: #3D3830">{{n.det}}</span></span>
+          </sc-for>
+        </div>
+        <div style="position: absolute; left: 16px; right: 16px; bottom: 90px; height: 52px; border-radius: 26px; background: #F4F1EC; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px"><input aria-label="Nota rápida" placeholder="Ej: fabi pagó cena 12000 a medias" style="flex-grow: 1; border: none; background: transparent; font: 600 15px Inter, sans-serif; color: #1E1B18; outline: none"><button aria-label="Anotar" style="width: 40px; height: 40px; border-radius: 20px; border: none; background: #1E1B18; color: #FFFFFF; font-size: 18px; font-weight: 700">↑</button></div>
+        <nav class="nav"><a class="tab" href="#">Sobres</a><a class="tab" href="#">Calendario</a><a class="plus" href="#" aria-label="Nota rápida" style="outline: 3px solid #FFFFFF">+</a><a class="tab" href="#">Juntos</a><a class="tab" href="#">Más</a></nav>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2286,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const V = '#1F6B48', R = '#A3341C';
+    const base = [
+      ['Entradas del concierto', 'Préstamo', '1 dic', -20000],
+      ['Súper', 'A medias', '6 dic', 9200],
+      ['Cena', 'A medias', '8 dic', -6000],
+      ['Uber', 'A medias', '8 dic', 2300]
+    ];
+    const fmt = (v) => Math.abs(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    let run = 0;
+    const fabiAri = [], fabiVe = [];
+    base.forEach(([para, tipo, f, v]) => {
+      run += v;
+      fabiAri.push({ para, tipo, f, m: (v > 0 ? '+₡' : '−₡') + fmt(v), c: v > 0 ? V : R,
+        queda: run === 0 ? 'quedan a mano' : run < 0 ? 'queda: usted debe ₡' + fmt(run) : 'queda: Fabi debe ₡' + fmt(run) });
+      fabiVe.push({ para, tipo, f, m: (v < 0 ? '+₡' : '−₡') + fmt(v), c: v < 0 ? V : R,
+        queda: run === 0 ? 'quedan a mano' : run < 0 ? 'queda: Ari te debe ₡' + fmt(run) : 'queda: le debes ₡' + fmt(run) });
+    });
+    return {
+      fabiAri, fabiVe,
+      notas: [
+        { txt: 'bus 425', donde: 'Sobre Transporte', det: 'quedan ₡61.175', bg: '#CDEBDD' },
+        { txt: 'fabi me prestó 20000 concierto', donde: 'Deudas · Fabi', det: 'usted le debe ₡20.000', bg: '#FFE9E2' },
+        { txt: 'súper 18400 a medias', donde: 'Juntos', det: 'se descontó: queda ₡10.800', bg: '#D9E0FF' },
+        { txt: 'pagué el cel', donde: 'Pagos · Cel ✓', det: 'sale del sobre Fijos', bg: '#FFE3BF' },
+        { txt: 'sábado súper con fabi', donde: 'Calendario · Sáb 6', det: 'con Fabi', bg: '#D9E0FF' },
+        { txt: 'ahorro casa 60000', donde: 'Sobre de la casa', det: 'van ₡800.000', bg: '#D9E0FF' }
+      ],
+      personas: [
+        { i: 'F', n: 'Fabi', bg: '#5562D9', fg: '#FFFFFF', estado: 'Usted le debe · a él le sale', neto: '−₡14.500', c: R,
+          items: [{ para: 'Entradas del concierto', m: '−₡20.000', c: R }, { para: '3 gastos a medias', m: '+₡5.500', c: V }] },
+        { i: 'M', n: 'Mamá', bg: '#CDEBDD', fg: '#1E1B18', estado: 'Le debe a usted', neto: '+₡10.000', c: V,
+          items: [{ para: 'Le presté para el técnico', m: '+₡10.000', c: V }] },
+        { i: 'J', n: 'Josué', bg: '#FFE3BF', fg: '#1E1B18', estado: 'Usted le debe · pagar el 15', neto: '−₡15.000', c: R,
+          items: [{ para: 'Spotify familiar', m: '−₡15.000', c: R }] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

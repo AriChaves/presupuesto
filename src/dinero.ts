@@ -10,7 +10,7 @@ const redondear = (n: number) => Math.round(n * 100) / 100
 
 export function colones(n: number): string {
   const signo = n < 0 ? '−' : ''
-  return `${signo}₡${Math.round(Math.abs(n)).toLocaleString('en-US')}`
+  return `${signo}₡${Math.round(Math.abs(n)).toLocaleString('en-US').replace(/,/g, '.')}`
 }
 
 export type Moneda = 'CRC' | 'USD'
@@ -234,11 +234,19 @@ export function convertir(monto: number, de: Moneda, tipo: number): number {
 
 // Las quincenas de un mes: la "30" se paga con lo del 30 del mes anterior y la "15" el 15 del mes.
 // Ej.: noviembre → 30 oct y 15 nov. En un mes corto, el 30 cae el último día.
+// La del 30 es el último día del mes anterior (30 o 31; en febrero, 28 o 29).
+// Si cae sábado o domingo, se paga el viernes antes.
 export function fechaQuincena(mes: string, dia: number): Date {
   const [a, m] = mes.split('-').map(Number)
-  if (dia <= 15) return new Date(a, m - 1, dia)
-  const ultimo = new Date(a, m - 1, 0).getDate()
-  return new Date(a, m - 2, Math.min(dia, ultimo))
+  const f = dia <= 15 ? new Date(a, m - 1, dia) : new Date(a, m - 1, 0)
+  return viernesSiEsFinDeSemana(f)
+}
+
+export function viernesSiEsFinDeSemana(f: Date): Date {
+  const d = f.getDay()
+  if (d === 6) return new Date(f.getFullYear(), f.getMonth(), f.getDate() - 1)
+  if (d === 0) return new Date(f.getFullYear(), f.getMonth(), f.getDate() - 2)
+  return f
 }
 
 // "30 oct", "15 nov".

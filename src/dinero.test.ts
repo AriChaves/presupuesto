@@ -3,8 +3,8 @@ import { faltaDe, colones, colonesQueFaltan, convertir, dinero, totalAhorros, fe
 
 describe('colones', () => {
   it('formatea con separador de miles', () => {
-    expect(colones(30273.91)).toBe('₡30,274')
-    expect(colones(-2500)).toBe('−₡2,500')
+    expect(colones(30273.91)).toBe('₡30.274')
+    expect(colones(-2500)).toBe('−₡2.500')
   })
 })
 
@@ -147,13 +147,13 @@ describe('dos monedas', () => {
   it('formatea dólares con centavos', () => {
     expect(dinero(1234.5, 'USD')).toBe('$1,234.50')
     expect(dinero(-20, 'USD')).toBe('−$20.00')
-    expect(dinero(8900.74)).toBe('₡8,901')
+    expect(dinero(8900.74)).toBe('₡8.901')
   })
   it('suma cada moneda por aparte y sin moneda cuenta como colones', () => {
     const t = sumarPorMoneda([{ monto: 1000 }, { monto: 50, moneda: 'USD' }, { monto: 500, moneda: 'CRC' }, { monto: 25.5, moneda: 'USD' }])
     expect(t).toEqual({ CRC: 1500, USD: 75.5 })
-    expect(textoMonedas(t)).toBe('₡1,500 · $75.50')
-    expect(textoMonedas({ CRC: 1500, USD: 0 })).toBe('₡1,500')
+    expect(textoMonedas(t)).toBe('₡1.500 · $75.50')
+    expect(textoMonedas({ CRC: 1500, USD: 0 })).toBe('₡1.500')
     expect(textoMonedas({ CRC: 0, USD: 10 })).toBe('$10.00')
   })
   it('el sobrante en dólares pasa por aparte', () => {
@@ -226,15 +226,15 @@ describe('convertir con el tipo de ARi', () => {
 })
 
 describe('quincenas', () => {
-  it('noviembre se paga el 30 de octubre y el 15 de noviembre', () => {
-    expect(textoFecha(fechaQuincena('2026-11', 30))).toBe('30 oct')
-    expect(textoFecha(fechaQuincena('2026-11', 15))).toBe('15 nov')
+  it('la del 30 es el último día del mes anterior', () => {
+    expect(textoFecha(fechaQuincena('2026-12', 30))).toBe('30 nov')
+    expect(fechaQuincena('2027-01', 30)).toEqual(new Date(2026, 11, 31))
   })
-  it('enero toma el 30 de diciembre del año anterior', () => {
-    expect(fechaQuincena('2027-01', 30)).toEqual(new Date(2026, 11, 30))
-  })
-  it('marzo toma el último día de febrero', () => {
-    expect(textoFecha(fechaQuincena('2027-03', 30))).toBe('28 feb')
+  it('si cae sábado o domingo se paga el viernes', () => {
+    expect(textoFecha(fechaQuincena('2026-11', 30))).toBe('30 oct') // 31 oct es sábado
+    expect(textoFecha(fechaQuincena('2026-11', 15))).toBe('13 nov') // 15 nov es domingo
+    expect(textoFecha(fechaQuincena('2027-03', 30))).toBe('26 feb') // 28 feb es domingo
+    expect(textoFecha(fechaQuincena('2026-12', 15))).toBe('15 dic') // martes
   })
   it('próximos pagos usa la fecha de la quincena', () => {
     const hoy = new Date(2026, 9, 28)

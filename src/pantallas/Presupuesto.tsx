@@ -220,7 +220,7 @@ export function Presupuesto() {
   )
 }
 
-type Hacer = (fn: () => Promise<unknown>) => Promise<void>
+export type Hacer = (fn: () => Promise<unknown>) => Promise<void>
 
 function Seccion(props: {
   tipo: TipoRenglon
@@ -398,7 +398,7 @@ function Seccion(props: {
 
 // Pasar plata de dólares a colones (o al revés), dentro de Entradas: se pone el monto y al lado
 // el tipo de cambio de ARi; lo que llega es una entrada en la otra moneda y sale de la primera.
-function Cambios(props: { renglones: Renglon[]; hacer: Hacer; mes: string; faltan: number; ultimoTipo: number | null; anotar: { dolares: number; vez: number } | null }) {
+export function Cambios(props: { renglones: Renglon[]; hacer: Hacer; mes: string; faltan: number; ultimoTipo: number | null; anotar: { dolares: number; vez: number } | null }) {
   const { renglones, hacer, mes, faltan, ultimoTipo, anotar } = props
   const [de, setDe] = useState<Moneda>('USD')
   const [sale, setSale] = useState('')
@@ -519,7 +519,7 @@ function Cambios(props: { renglones: Renglon[]; hacer: Hacer; mes: string; falta
 }
 
 // Su parte de los gastos de un grupo: una línea con el total, y el detalle al tocar "Ver".
-function LineaGrupo({ nombre, lista, hecho, hacer, mes }: { nombre: string; lista: Renglon[]; hecho: string; hacer: Hacer; mes: string }) {
+export function LineaGrupo({ nombre, lista, hecho, hacer, mes }: { nombre: string; lista: Renglon[]; hecho: string; hacer: Hacer; mes: string }) {
   const [abierto, setAbierto] = useState(false)
   const todos = lista.every((r) => r.hecho)
   const dias = [...new Set(lista.filter((r) => !r.hecho && r.dia_vence).map((r) => r.dia_vence))]
@@ -579,7 +579,7 @@ function PorQuincena({ renglones, mes }: { renglones: Renglon[]; mes: string }) 
 }
 
 // Transporte como en el Excel: una fila por semana con bus y Uber; el total se calcula solo.
-function Semanas({ renglones, hacer, mes, hecho }: { renglones: Renglon[]; hacer: Hacer; mes: string; hecho: string }) {
+export function Semanas({ renglones, hacer, mes, hecho }: { renglones: Renglon[]; hacer: Hacer; mes: string; hecho: string }) {
   const filas = renglones.map((r) => {
     const bus = r.bus ?? 0
     const uber = r.uber ?? r.monto - bus
@@ -679,7 +679,7 @@ function Semanas({ renglones, hacer, mes, hecho }: { renglones: Renglon[]; hacer
 // Desde el mes en que empezó (noviembre), cada mes trae sus gastos fijos de la plantilla sin tocar nada.
 // Solo una vez por mes: si después borra alguno, no vuelve a aparecer.
 const poniendo = new Map<string, Promise<void>>()
-function ponerFijosSolos(mes: string): Promise<void> {
+export function ponerFijosSolos(mes: string): Promise<void> {
   // Si ya se está poniendo este mes (la pantalla cargó dos veces), espera esa misma vez.
   if (!poniendo.has(mes)) poniendo.set(mes, ponerFijos(mes).finally(() => poniendo.delete(mes)))
   return poniendo.get(mes)!
@@ -722,7 +722,7 @@ async function ponerFijos(mes: string) {
 }
 
 // Lo que se gasta normalmente cada semana en bus y uber; con esto se arman las semanas de cada mes.
-function TransporteDeCadaSemana({ plantilla, hacer }: { plantilla?: Plantilla; hacer: Hacer }) {
+export function TransporteDeCadaSemana({ plantilla, hacer }: { plantilla?: Plantilla; hacer: Hacer }) {
   const guardar = (campo: 'bus' | 'uber', valor: number) => {
     const bus = campo === 'bus' ? valor : plantilla?.bus ?? 0
     const uber = campo === 'uber' ? valor : plantilla?.uber ?? 0

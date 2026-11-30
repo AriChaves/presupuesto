@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diseño final — Sobres, Calendario y Notas rápidas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1E1B18}a:hover{color:#000000}
+.ph{width:390px;height:844px;border-radius:36px;overflow:hidden;background:#FFFFFF;box-shadow:0 20px 50px rgba(40,30,20,.16);display:flex;flex-direction:column;position:relative;font-family:Inter,sans-serif;color:#1E1B18}
+.in{padding:24px 20px 0;display:flex;flex-direction:column;gap:12px}
+.lbl{font:700 18px 'Space Grotesk',sans-serif;color:#1E1B18}
+.ttl{font:700 28px 'Space Grotesk',sans-serif;letter-spacing:-.5px}
+.num{font-family:'Space Grotesk',sans-serif;font-weight:700}
+.h{font:700 16px 'Space Grotesk',sans-serif}
+.sm{font-size:13px;font-weight:600;color:#5E5850}
+.t1{font-size:15px;font-weight:600}
+.t2{font-size:12px;color:#5E5850;font-weight:500}
+.amt{font-size:15px;font-weight:700;white-space:nowrap}
+.env{border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.flap{height:26px;clip-path:polygon(0 0,100% 0,50% 100%)}
+.eb{padding:0 14px 12px;display:flex;flex-direction:column;gap:3px}
+.mini{height:6px;border-radius:3px;background:rgba(30,27,24,.14);overflow:hidden;margin-top:4px}
+.mini>div{height:6px;background:#1E1B18}
+.box{border:2px solid #1E1B18;border-radius:20px;padding:14px 16px}
+.soft{border:2px solid #EEE9E2;border-radius:18px;padding:12px 14px}
+.line{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #F0ECE6}
+.line:last-child{border-bottom:none}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nav{position:absolute;left:16px;right:16px;bottom:16px;height:62px;border-radius:31px;background:#1E1B18;display:flex;align-items:center;justify-content:space-between;padding:0 7px}
+.tab{text-decoration:none;height:48px;padding:0 11px;border-radius:24px;color:#FFFFFF;font-size:12px;font-weight:700;display:flex;align-items:center}
+.tab.on{background:#FFFFFF;color:#1E1B18}
+.plus{text-decoration:none;width:48px;height:48px;border-radius:24px;background:#FFD59E;color:#1E1B18;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:600}
+.pill{height:44px;padding:0 16px;border-radius:22px;border:none;background:#1E1B18;color:#FFFFFF;font:700 14px Inter,sans-serif}
+.quick{position:absolute;left:16px;right:16px;bottom:90px;height:52px;border-radius:26px;background:#F4F1EC;display:flex;align-items:center;gap:8px;padding:0 6px 0 16px}
+.qin{flex-grow:1;border:none;background:transparent;font:600 15px Inter,sans-serif;color:#1E1B18;outline:none}
+.qbtn{width:40px;height:40px;border-radius:20px;border:none;background:#1E1B18;color:#FFFFFF;font-size:18px;font-weight:700}
+.me{align-self:flex-end;background:#1E1B18;color:#FFFFFF;border-radius:18px 18px 4px 18px;padding:10px 14px;font-size:15px;font-weight:600;max-width:78%}
+.fa{align-self:flex-start;background:#5562D9;color:#FFFFFF;border-radius:18px 18px 18px 4px;padding:10px 14px;font-size:15px;font-weight:600;max-width:78%}
+.ok{align-self:flex-start;background:#F4F1EC;border-radius:14px;padding:8px 12px;font-size:13px;font-weight:600;color:#3D3830;max-width:86%}
+.day{align-self:center;font-size:11px;font-weight:700;color:#5E5850;background:#F4F1EC;padding:4px 10px;border-radius:10px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cd{height:44px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:700}
+.dots{display:flex;gap:2px;height:6px}
+.dt{width:6px;height:6px;border-radius:3px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sg{height:46px;border-radius:14px;border:2px solid #EEE9E2;background:#FFFFFF;font:700 14px Inter,sans-serif;color:#1E1B18}
+.sg.on{border-color:#1E1B18}
+.fld{height:50px;border-radius:14px;border:2px solid #EEE9E2;padding:0 14px;font:600 15px Inter,sans-serif;color:#1E1B18;box-sizing:border-box;width:100%}
+.cb{width:22px;height:22px;border-radius:7px;border:2px solid #1E1B18;box-sizing:border-box;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900}
+.key{height:40px;border-radius:6px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500;color:#1E1B18}
+</style>
+</helmet>
+<div style="width: 3178px; height: 1100px; box-sizing: border-box; background: #F1ECE4; padding: 56px; display: flex; flex-direction: column; gap: 32px; font-family: Inter, sans-serif; color: #1E1B18">
+  <div style="display: flex; align-items: baseline; gap: 24px; flex-wrap: wrap">
+    <span style="font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; letter-spacing: -1px">Sobres + Calendario + Notas rápidas</span>
+    <span style="font-size: 20px; color: #5E5850">La plata en sobres. Pagos, mandados y compras juntos en el calendario. Gastos a medias se anotan escribiendo una línea.</span>
+  </div>
+  <div style="display: flex; gap: 56px">
+
+    <!-- 1 SOBRES -->
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">1 · Inicio: mis sobres</span>
+      <div class="ph"><div class="in">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end"><span class="ttl">Diciembre</span><span class="sm" style="padding-bottom: 5px">Entró ₡600.000</span></div>
+        <div class="box" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px"><div style="display: flex; flex-direction: column"><span class="sm">Libre, sin sobre</span><span class="num" style="font-size: 30px">₡26.168</span></div><button class="pill">Repartir</button></div>
+        <div class="grid2">
+          <sc-for list="{{sobres}}" as="s" hint-placeholder-count="4">
+            <div class="env" style="background: {{s.bg}}"><div class="flap" style="background: {{s.fl}}"></div><div class="eb"><span style="font-size: 14px; font-weight: 700">{{s.n}}</span><span class="num" style="font-size: 21px">₡{{s.q}}</span><div class="mini"><div style="width: {{s.p}}%"></div></div><span class="t2" style="color: #3D3830">quedan de ₡{{s.t}}</span></div></div>
+          </sc-for>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span class="h">Próximos días</span><a href="#" class="sm" style="color: #1E1B18; text-decoration: underline">Ver calendario</a></div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <sc-for list="{{proximos}}" as="e" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 10px"><span style="width: 44px; height: 40px; border-radius: 12px; background: {{e.bg}}; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; flex-shrink: 0">{{e.d}}<span style="font-size: 9px">DIC</span></span><div style="display: flex; flex-direction: column; flex-grow: 1"><span class="t1">{{e.n}}</span><span class="t2">{{e.tipo}}</span></div><span class="amt">{{e.m}}</span></div></sc-for>
+        </div>
+      </div>
+      <div class="quick"><input class="qin" aria-label="Nota rápida" placeholder="Anote rápido: bus 425"><button class="qbtn" aria-label="Anotar">↑</button></div>
+      <nav class="nav"><a class="tab on" href="#">Sobres</a><a class="tab" href="#">Calendario</a><a class="plus" href="#" aria-label="Nota rápida">+</a><a class="tab" href="#">Juntos</a><a class="tab" href="#">Más</a></nav></div>
+    </div>
+
+    <!-- 2 NOTA RAPIDA -->
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">2 · Nota rápida (a medias)</span>
+      <div class="ph">
+        <div style="padding: 22px 20px 10px; display: flex; align-items: center; justify-content: space-between"><span class="ttl" style="font-size: 24px">Anotar</span><span class="sm">Libre ₡26.168</span></div>
+        <div style="flex-grow: 1; padding: 0 16px; display: flex; flex-direction: column; gap: 8px; justify-content: flex-end">
+          <span class="me">bus 425</span>
+          <span class="ok">Listo: sobre Transporte · quedan ₡61.175</span>
+          <div class="env" style="background: #FFD6DD; box-shadow: 0 8px 22px rgba(40,30,20,.12)"><div class="flap" style="background: #F9BFCA"></div><div class="eb" style="gap: 6px; padding-bottom: 14px">
+            <span class="sm" style="color: #3D3830">Así lo anoto</span>
+            <div style="display: flex; justify-content: space-between; align-items: baseline"><span class="num" style="font-size: 24px">Súper</span><span class="num" style="font-size: 24px">₡18.400</span></div>
+            <div class="line" style="border-color: rgba(30,27,24,.1)"><span class="t1" style="flex-grow: 1">A medias con Fabi</span><span class="amt">c/u ₡9.200</span></div>
+            <div class="line" style="border-color: rgba(30,27,24,.1)"><span class="t1" style="flex-grow: 1">Sale del sobre</span><span class="amt">Extras</span></div>
+            <div class="line"><span class="t1" style="flex-grow: 1">Fabi le debe</span><span class="amt">₡9.200</span></div>
+            <div style="display: flex; gap: 8px; margin-top: 4px"><button class="pill" style="flex-grow: 1; height: 48px">Anotar</button><button class="pill" style="background: #FFFFFF; color: #1E1B18; height: 48px">Cambiar</button></div>
+          </div></div>
+        </div>
+        <div style="display: flex; gap: 6px; padding: 10px 16px 8px; flex-wrap: wrap"><sc-for list="{{atajos}}" as="a" hint-placeholder-count="4"><span style="font-size: 13px; font-weight: 700; background: #F4F1EC; padding: 8px 12px; border-radius: 16px">{{a}}</span></sc-for></div>
+        <div style="padding: 0 12px 8px; display: flex; gap: 8px; align-items: center"><input class="fld" style="border-radius: 25px; background: #F4F1EC; border: none" aria-label="Nota rápida" value="súper 18400 a medias"><button class="qbtn" style="width: 50px; height: 50px; border-radius: 25px; flex-shrink: 0" aria-label="Anotar">↑</button></div>
+        <div style="height: 196px; background: #DCD8D2; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; padding: 8px 5px; box-sizing: border-box; align-content: start">
+          <sc-for list="{{teclado}}" as="k" hint-placeholder-count="30"><span class="key">{{k}}</span></sc-for>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 CALENDARIO -->
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">3 · Calendario</span>
+      <div class="ph"><div class="in">
+        <div style="display: flex; justify-content: space-between; align-items: center"><span class="ttl">Diciembre</span><button class="pill" style="height: 40px; font-size: 13px">+ Agregar</button></div>
+        <div class="cal">
+          <sc-for list="{{sem}}" as="s" hint-placeholder-count="7"><span class="t2" style="font-weight: 700">{{s}}</span></sc-for>
+          <sc-for list="{{cal}}" as="d" hint-placeholder-count="35"><span class="cd" style="{{d.e}}">{{d.n}}<span class="dots"><sc-for list="{{d.dots}}" as="c" hint-placeholder-count="1"><span class="dt" style="background: {{c}}"></span></sc-for></span></span></sc-for>
+        </div>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; font-weight: 600; color: #3D3830"><span>● Pago</span><span style="color: #1F6B48">● Mandado</span><span style="color: #3A44B0">● Con Fabi</span><span>▢ Salario</span></div>
+        <span class="h">Sábado 6</span>
+        <div class="env" style="background: #D9E0FF"><div class="flap" style="background: #C3CDFF; height: 20px"></div><div class="eb" style="gap: 6px">
+          <div style="display: flex; justify-content: space-between; align-items: center"><span class="t1" style="font-weight: 700">Súper juntos · 10:00</span><span style="font-size: 12px; font-weight: 700; background: #FFFFFF; padding: 4px 8px; border-radius: 8px">Ari y Fabi</span></div>
+          <span class="t2" style="color: #2E3266">Presupuesto ₡18.000 · a medias</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{lista}}" as="l" hint-placeholder-count="4"><span style="font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,.7); padding: 5px 9px; border-radius: 9px"><span class="cb" style="width: 16px; height: 16px; border-radius: 5px; font-size: 10px">{{l.m}}</span>{{l.n}}</span></sc-for></div>
+          <button class="pill" style="margin-top: 4px">Ya compramos → anotar gasto</button>
+        </div></div>
+      </div>
+      <nav class="nav"><a class="tab" href="#">Sobres</a><a class="tab on" href="#">Calendario</a><a class="plus" href="#" aria-label="Nota rápida">+</a><a class="tab" href="#">Juntos</a><a class="tab" href="#">Más</a></nav></div>
+    </div>
+
+    <!-- 4 NUEVO EN CALENDARIO -->
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">4 · Agregar al calendario</span>
+      <div class="ph"><div class="in" style="gap: 14px; flex-grow: 1; padding-bottom: 22px">
+        <span class="ttl" style="font-size: 24px">Agregar al calendario</span>
+        <span class="sm" style="color: #1E1B18; font-weight: 700">¿Qué es?</span>
+        <div class="seg" style="margin-top: -6px"><button class="sg" style="background: #FFE3BF; border-color: #FFE3BF">Pago</button><button class="sg" style="background: #CDEBDD; border-color: #CDEBDD">Mandado</button><button class="sg on" style="background: #D9E0FF">Con Fabi</button></div>
+        <label class="sm" for="ti" style="color: #1E1B18; font-weight: 700">Nombre</label>
+        <input id="ti" class="fld" style="margin-top: -8px" value="Súper juntos">
+        <div class="grid2"><div style="display: flex; flex-direction: column; gap: 6px"><span class="sm" style="color: #1E1B18; font-weight: 700">Día</span><span class="fld" style="display: flex; align-items: center">Sáb 6 dic</span></div><div style="display: flex; flex-direction: column; gap: 6px"><span class="sm" style="color: #1E1B18; font-weight: 700">Hora</span><span class="fld" style="display: flex; align-items: center">10:00</span></div></div>
+        <span class="sm" style="color: #1E1B18; font-weight: 700">Lista de compras</span>
+        <div class="soft" style="padding: 4px 14px; margin-top: -6px">
+          <sc-for list="{{lista}}" as="l" hint-placeholder-count="4"><div class="line"><span class="cb">{{l.m}}</span><span class="t1" style="flex-grow: 1">{{l.n}}</span></div></sc-for>
+          <div class="line"><span class="t1" style="color: #5E5850">+ agregar cosa</span></div>
+        </div>
+        <div class="grid2"><div style="display: flex; flex-direction: column; gap: 6px"><span class="sm" style="color: #1E1B18; font-weight: 700">Presupuesto</span><span class="fld" style="display: flex; align-items: center; font-weight: 700">₡18.000</span></div><div style="display: flex; flex-direction: column; gap: 6px"><span class="sm" style="color: #1E1B18; font-weight: 700">Se paga</span><span class="fld" style="display: flex; align-items: center; font-weight: 700">A medias</span></div></div>
+        <div class="soft" style="display: flex; align-items: center; gap: 10px"><span class="t1" style="flex-grow: 1">Avisarnos a los dos</span><span style="width: 52px; height: 32px; border-radius: 16px; background: #1E1B18; padding: 3px; box-sizing: border-box; display: flex; justify-content: flex-end"><span style="width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF"></span></span></div>
+        <button class="pill" style="height: 56px; border-radius: 28px; font-size: 16px; margin-top: auto">Guardar</button>
+      </div></div>
+    </div>
+
+    <!-- 5 JUNTOS -->
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">5 · Juntos (notas de los dos)</span>
+      <div class="ph">
+        <div style="padding: 22px 20px 10px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; align-items: center; justify-content: space-between"><span class="ttl" style="font-size: 26px">Ari + Fabi</span><div style="display: flex"><span style="width: 34px; height: 34px; border-radius: 17px; background: #1E1B18; color: #FFFFFF; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center">A</span><span style="width: 34px; height: 34px; border-radius: 17px; background: #5562D9; color: #FFFFFF; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; margin-left: -8px; border: 2px solid #FFFFFF">F</span></div></div>
+          <div class="box" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 10px 16px"><div style="display: flex; flex-direction: column"><span class="sm">Cuentas de diciembre</span><span class="num" style="font-size: 20px">Fabi le debe ₡5.500</span></div><button class="pill" style="height: 40px">Saldar</button></div>
+          <div style="display: flex; gap: 8px">
+            <div class="env" style="background: #D9E0FF; flex: 1"><div class="flap" style="background: #C3CDFF; height: 16px"></div><div class="eb" style="padding-bottom: 8px"><span class="t2" style="color: #2E3266; font-weight: 700">Casa</span><span class="num" style="font-size: 16px">₡740.000</span></div></div>
+            <div class="env" style="background: #CDEBDD; flex: 1"><div class="flap" style="background: #B3DFCB; height: 16px"></div><div class="eb" style="padding-bottom: 8px"><span class="t2" style="color: #1F5C3E; font-weight: 700">Gastado juntos</span><span class="num" style="font-size: 16px">₡35.000</span></div></div>
+          </div>
+        </div>
+        <div style="flex-grow: 1; padding: 0 16px; display: flex; flex-direction: column; gap: 7px; justify-content: flex-end; padding-bottom: 160px">
+          <span class="day">Sáb 6 · Súper juntos</span>
+          <span class="me">súper 18400 a medias</span>
+          <span class="ok">Súper · c/u ₡9.200</span>
+          <span class="day">Lun 8</span>
+          <span class="fa">cena 12000 a medias</span>
+          <span class="ok">Cena · c/u ₡6.000</span>
+          <span class="me">uber 4600 a medias</span>
+          <span class="ok">Uber · c/u ₡2.300 · Fabi le debe ₡5.500</span>
+        </div>
+      <div class="quick"><input class="qin" aria-label="Nota rápida para los dos" placeholder="Gasto de los dos: cena 12000"><button class="qbtn" aria-label="Anotar">↑</button></div>
+      <nav class="nav"><a class="tab" href="#">Sobres</a><a class="tab" href="#">Calendario</a><a class="plus" href="#" aria-label="Nota rápida">+</a><a class="tab on" href="#">Juntos</a><a class="tab" href="#">Más</a></nav></div>
+    </div>
+
+    <!-- 6 CASA -->
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">6 · Sobre de la casa</span>
+      <div class="ph"><div class="in">
+        <span class="ttl">Nuestra casa</span>
+        <div class="env" style="background: #D9E0FF"><div class="flap" style="background: #C3CDFF; height: 40px"></div><div class="eb" style="padding: 2px 18px 18px; gap: 8px"><span class="num" style="font-size: 38px; line-height: 1">₡740.000</span><span class="sm" style="color: #2E3266">Meta ₡2.000.000 · faltan ₡1.260.000</span><div class="mini" style="height: 12px; border-radius: 6px; display: flex"><div style="width: 22%; height: 12px"></div><div style="width: 15%; height: 12px; background: #5562D9"></div></div><div style="display: flex; gap: 14px; font-size: 13px; font-weight: 600"><span>● Ari ₡440.000</span><span style="color: #3A44B0">● Fabi ₡300.000</span></div><span style="font-size: 13px; font-weight: 600; color: #2E3266">Con ₡220.000 al mes llegan en junio 2027</span></div></div>
+        <span class="h">Lo que Ari ha ahorrado</span>
+        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; height: 100px">
+          <sc-for list="{{hist}}" as="m" hint-placeholder-count="7"><div style="display: flex; flex-direction: column; align-items: center; gap: 4px; justify-content: flex-end; height: 100px"><span style="font-size: 11px; font-weight: 700; color: #3D3830">{{m.k}}</span><div style="width: 100%; height: {{m.h}}px; background: {{m.c}}; border-radius: 6px"></div><span class="t2">{{m.n}}</span></div></sc-for>
+        </div>
+        <span class="h">Cuando vivamos juntos (por mes)</span>
+        <div class="soft" style="padding: 2px 14px">
+          <sc-for list="{{casa}}" as="c" hint-placeholder-count="4"><div class="line"><span class="t1" style="flex-grow: 1">{{c}}</span><span style="font-size: 13px; font-weight: 700; border: 1.5px dashed #A69E92; border-radius: 10px; padding: 5px 10px">+ monto</span></div></sc-for>
+        </div>
+        <button class="pill" style="height: 50px">Poner plata al sobre</button>
+      </div></div>
+    </div>
+
+    <!-- 7 MAS -->
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">7 · Más: cuentas y ajustes</span>
+      <div class="ph"><div class="in">
+        <span class="ttl">Más</span>
+        <span class="h">Dónde está la plata</span>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{cuentas}}" as="c" hint-placeholder-count="3"><div class="soft" style="display: flex; align-items: center; gap: 12px"><span style="width: 40px; height: 28px; border-radius: 6px; background: {{c.bg}}"></span><div style="display: flex; flex-direction: column; flex-grow: 1"><span class="t1">{{c.n}}</span><span class="t2">{{c.sub}}</span></div><span class="num" style="font-size: 17px">{{c.m}}</span></div></sc-for>
+        </div>
+        <span class="h">Mis sobres de cada mes</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <sc-for list="{{plantilla}}" as="p" hint-placeholder-count="4"><span style="font-size: 13px; font-weight: 700; padding: 8px 12px; border-radius: 12px; background: {{p.bg}}">{{p.n}} ₡{{p.m}}</span></sc-for>
+          <span style="font-size: 13px; font-weight: 700; padding: 8px 12px; border-radius: 12px; border: 1.5px dashed #A69E92">+ sobre</span>
+        </div>
+        <span class="h">Préstamos</span>
+        <div class="grid2"><div class="soft" style="background: #EEF6F1; border-color: #EEF6F1; display: flex; flex-direction: column"><span class="sm">Me deben</span><span class="num" style="font-size: 20px">₡10.000</span></div><div class="soft" style="background: #FFE9E2; border-color: #FFE9E2; display: flex; flex-direction: column"><span class="sm">Debo</span><span class="num" style="font-size: 20px">₡15.000</span></div></div>
+        <span class="h">Ajustes</span>
+        <div class="soft" style="padding: 2px 14px">
+          <div class="line"><span class="t1" style="flex-grow: 1">Me pagan</span><span class="t1" style="font-weight: 700">15 y 30</span></div>
+          <div class="line"><span class="t1" style="flex-grow: 1">Avisos del calendario</span><span class="t1" style="font-weight: 700">1 día antes</span></div>
+          <div class="line"><span class="t1" style="flex-grow: 1">Fabi</span><span class="t1" style="font-weight: 700; color: #1F5C3E">Conectado</span></div>
+        </div>
+      </div>
+      <nav class="nav"><a class="tab" href="#">Sobres</a><a class="tab" href="#">Calendario</a><a class="plus" href="#" aria-label="Nota rápida">+</a><a class="tab" href="#">Juntos</a><a class="tab on" href="#">Más</a></nav></div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":3178,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = '#E39A3B', M = '#2E9B67', J = '#5562D9';
+    const ev = { 3: [M], 5: [P], 6: [J], 7: [M], 10: [P], 12: [P], 13: [J], 15: [P], 20: [P], 24: [J], 30: [P] };
+    const sal = { 15: 1, 30: 1 };
+    const cal = [];
+    for (let i = 0; i < 35; i++) {
+      const d = i;
+      if (d < 1 || d > 31) { cal.push({ n: '', e: '', dots: [] }); continue; }
+      let e = 'background: #F7F4EF; color: #1E1B18';
+      if (d === 2) e = 'background: #1E1B18; color: #FFFFFF';
+      else if (d === 6) e = 'background: #D9E0FF; color: #1E1B18; outline: 2px solid #1E1B18';
+      else if (sal[d]) e = 'background: #FFFFFF; color: #1E1B18; outline: 2px solid #1E1B18; outline-offset: -2px';
+      cal.push({ n: d, e, dots: ev[d] || [] });
+    }
+    const hist = [['Jun', 0], ['Jul', 0], ['Ago', 40000], ['Sep', 100000], ['Oct', 60000], ['Nov', 120000], ['Dic', 120000]]
+      .map(([n, v], i) => ({ n, k: v ? Math.round(v / 1000) + 'k' : '0', h: Math.max(4, Math.round(v / 120000 * 60)), c: i === 6 ? '#5562D9' : '#1E1B18' }));
+    return {
+      sobres: [
+        { n: 'Fijos', q: '10.000', t: '103.469', p: 10, bg: '#FFE3BF', fl: '#FFD59E' },
+        { n: 'Transporte', q: '61.600', t: '61.600', p: 100, bg: '#CDEBDD', fl: '#B3DFCB' },
+        { n: 'Extras', q: '0', t: '288.763', p: 0, bg: '#FFD6DD', fl: '#F9BFCA' },
+        { n: 'Casa juntos', q: '120.000', t: '120.000', p: 100, bg: '#D9E0FF', fl: '#C3CDFF' }
+      ],
+      proximos: [
+        { d: '3', n: 'Ir al banco', tipo: 'Mandado', m: '', bg: '#CDEBDD' },
+        { d: '5', n: 'Cel', tipo: 'Pago', m: '₡33.975', bg: '#FFE3BF' },
+        { d: '6', n: 'Súper juntos', tipo: 'Con Fabi · a medias', m: '₡18.000', bg: '#D9E0FF' }
+      ],
+      atajos: ['bus 425', 'uber 2500', 'a medias', 'pagó Fabi'],
+      teclado: 'qwertyuiopasdfghjklñzxcvbnm,.⌫'.split(''),
+      sem: ['L', 'K', 'M', 'J', 'V', 'S', 'D'],
+      cal,
+      lista: [{ n: 'Arroz', m: '✓' }, { n: 'Huevos', m: '✓' }, { n: 'Café', m: '' }, { n: 'Detergente', m: '' }],
+      hist,
+      casa: ['Alquiler', 'Luz y agua', 'Internet', 'Súper'],
+      cuentas: [
+        { n: 'Tarjeta BN', sub: 'Débito', m: '₡412.300', bg: '#1E1B18' },
+        { n: 'Efectivo', sub: 'Billetera', m: '₡8.500', bg: '#B3DFCB' },
+        { n: 'Dólares', sub: 'Ahorro', m: '$120', bg: '#C3CDFF' }
+      ],
+      plantilla: [
+        { n: 'Fijos', m: '103.469', bg: '#FFE3BF' }, { n: 'Transporte', m: '61.600', bg: '#CDEBDD' },
+        { n: 'Extras', m: '288.763', bg: '#FFD6DD' }, { n: 'Casa', m: '120.000', bg: '#D9E0FF' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

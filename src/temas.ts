@@ -111,3 +111,26 @@ export function aplicarTema(id: string) {
     // Sin almacenamiento: igual se ve, solo que al abrir vuelve al de la cuenta.
   }
 }
+
+// Cómo se ve Inicio: por quincena (paso a paso) o como billetera (lo que tiene hoy).
+export type Forma = 'quincena' | 'billetera'
+// Cada persona tiene la suya: se guarda en su cuenta y, en el celular, con su id
+// (si dos personas usan el mismo celular, cada una ve la que eligió).
+const claveForma = (uid: string) => `forma-${uid}`
+
+export function formaGuardada(uid: string): Forma | null {
+  try {
+    const f = localStorage.getItem(claveForma(uid))
+    return f === 'billetera' || f === 'quincena' ? f : null
+  } catch {
+    return null
+  }
+}
+
+export function recordarForma(uid: string, f: Forma) {
+  try {
+    localStorage.setItem(claveForma(uid), f)
+  } catch {
+    // Sin almacenamiento: se usa la de la cuenta.
+  }
+}

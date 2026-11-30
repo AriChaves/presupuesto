@@ -1,6 +1,6 @@
 import type { Division, Moneda, Parte } from './dinero'
 
-export type Perfil = { id: string; nombre: string; email: string; tema?: string }
+export type Perfil = { id: string; nombre: string; email: string; tema?: string; forma?: 'quincena' | 'billetera' }
 // personas: gente del grupo que todavía no tiene cuenta (se anotan gastos a su nombre).
 // vinculos: cuando esa persona entra con su cuenta, su id de persona apunta a su usuario.
 export type Grupo = {
@@ -12,7 +12,14 @@ export type Grupo = {
   invitados: string[]
   personas?: Record<string, { nombre: string }>
   vinculos?: Record<string, string>
+  // Lo que ahorran juntos (ej. "Irnos a vivir", ₡4,000,000 para julio 2027).
+  meta?: Meta
+  // Cuánto creen que van a gastar al mes cuando vivan juntos (alquiler, luz y agua, internet, súper…).
+  plan?: Record<string, number>
 }
+export type Meta = { nombre: string; monto: number; moneda: Moneda; fecha: string }
+// Lo que cada quien pone en el ahorro del grupo (monto negativo = lo sacaron).
+export type Aporte = { id: string; quien: string; monto: number; moneda: Moneda; fecha: string; nota: string }
 export type Miembro = { grupo_id: string; user_id: string }
 
 export type Gasto = {
@@ -26,6 +33,12 @@ export type Gasto = {
   division: Division
   medio: string
   partes: Parte[]
+  // Un préstamo entre los dos va como un movimiento del grupo, con su motivo. La otra persona
+  // lo confirma ("Está bien") o lo marca para revisarlo ("No es así"); nunca se borra solo.
+  tipo?: 'gasto' | 'prestamo'
+  motivo?: string
+  estado?: 'pendiente' | 'ok' | 'rechazada'
+  creadoPor?: string
 }
 
 export type PagoGrupo = { id: string; grupo_id: string; de: string; a: string; monto: number; fecha: string; nota: string }
@@ -64,6 +77,8 @@ export type Renglon = {
   grupo_id?: string
   // Lo que ya se pagó o se apartó de un gasto sin terminarlo (ej. ₡15,000 de ₡35,000 de impuestos).
   abonado?: number
+  // Cuándo se agregó o cambió (para "Últimos movimientos").
+  cambiadoEn?: number
   // Transporte por semana: monto = bus + uber.
   bus?: number
   uber?: number
@@ -79,4 +94,30 @@ export type Prestamo = {
   cuotas_pagadas: number
   dia_pago: number | null
   cuenta_id: string | null
+  // A quién y para qué (préstamos con gente sin la app: Mamá, Josué…).
+  persona?: string
+  motivo?: string
 }
+
+// Nota rápida guardada: lo que escribió, dónde se acomodó y cómo deshacerlo.
+export type Deshacer = { col: 'renglones' | 'prestamos' | 'eventos'; id: string; antes?: Record<string, unknown> } | { grupo: string; col: 'gastos' | 'ahorros' | 'notas' | 'eventos'; id: string }
+export type Nota = { id: string; texto: string; donde: string; detalle: string; color: string; deshacer: Deshacer[]; creadoEn: number }
+// Calendario. 'pago' y 'mandado' son de cada quien (usuarios/{uid}/eventos); 'juntos' es del grupo
+// (grupos/{gid}/eventos) y lo ven los dos.
+export type TipoEvento = 'pago' | 'mandado' | 'juntos'
+export type Evento = {
+  id: string
+  tipo: TipoEvento
+  nombre: string
+  fecha: string // 2026-12-06
+  hora: string // "10:00" o ""
+  lista: { n: string; hecho: boolean }[]
+  presupuesto: number
+  aMedias: boolean
+  avisar: boolean
+  autor: string
+  grupo_id?: string
+}
+
+// Nota de los dos, la ve todo el grupo (chat de Juntos).
+export type NotaGrupo = { id: string; autor: string; texto: string; resumen: string; creadoEn: number }
