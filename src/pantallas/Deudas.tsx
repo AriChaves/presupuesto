@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { agregar, cambiar, listar } from '../datos'
 import { Cargando, Icono, MensajeError, cargarGrupos, leerMonto, useCarga, useHacer, useSesion } from '../comun'
 import { colones } from '../dinero'
-import { cuentaCon, movimientosCon } from '../deudas'
+import { cuentaCon, desdeUltimoAMano, movimientosCon } from '../deudas'
 import { anotar, cargarEntorno, parejaDe } from '../anotar'
 import type { Prestamo } from '../tipos'
 
@@ -29,8 +29,10 @@ export function Deudas() {
     const otro = grupo ? parejaDe(grupo, yo.id) : null
     if (grupo && otro) {
       const movs = movimientosCon(x.d.gastos.filter((g) => g.grupo_id === grupo.id), x.d.pagos.filter((p) => p.grupo_id === grupo.id), yo.id, otro.id)
-      const prestamos = movs.filter((m) => m.tipo === 'Préstamo' && !m.porRevisar)
-      const medias = movs.filter((m) => m.tipo !== 'Préstamo' && !m.porRevisar)
+      // Solo lo de después de la última vez que quedaron a mano.
+      const ahora = desdeUltimoAMano(movs)
+      const prestamos = ahora.filter((m) => m.tipo === 'Préstamo' && !m.porRevisar)
+      const medias = ahora.filter((m) => m.tipo !== 'Préstamo' && !m.porRevisar)
       const lineas: Linea[] = prestamos.map((m) => ({ para: m.para, valor: m.valor }))
       const sumMedias = medias.reduce((s, m) => s + m.valor, 0)
       if (Math.abs(sumMedias) >= 0.5) lineas.push({ para: 'Gastos a medias y pagos', valor: sumMedias })

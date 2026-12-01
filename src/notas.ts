@@ -10,6 +10,8 @@ export type Contexto = {
   personas: Persona[]
   // Nombres de los gastos fijos del mes, para "pagué el cel".
   fijos: string[]
+  // Nombres de sus metas de ahorro, para "ahorro viaje 10000" o "saqué 5000 de emergencias".
+  metas?: string[]
 }
 export type Sobre = 'fijos' | 'transporte' | 'extras'
 
@@ -18,7 +20,8 @@ export type Borrador =
   | { tipo: 'medias'; concepto: string; monto: number; pagoYo: boolean; persona: Persona; cadaUno: number }
   | { tipo: 'prestamo'; meDeben: boolean; persona: Persona | { id: null; nombre: string }; monto: number; motivo: string }
   | { tipo: 'pago_fijo'; buscado: string; fijo: string | null }
-  | { tipo: 'ahorro'; monto: number }
+  // meta: el nombre de una meta suya; null es la casa con la pareja. Monto negativo: sacó plata.
+  | { tipo: 'ahorro'; monto: number; meta: string | null }
   | { tipo: 'evento'; concepto: string; dia: string; conPareja: boolean }
   | { tipo: 'pregunta'; persona: Persona; monto: number; linea: string }
   | { tipo: 'nada'; razon: string }
@@ -88,10 +91,18 @@ export function interpretar(linea: string, ctx: Contexto, respuesta?: Respuesta)
     return { tipo: 'pago_fijo', buscado, fijo }
   }
 
-  // "ahorro casa 60000"
+  // "ahorro casa 60000", "ahorro viaje 10000"
   if (ws[0] === 'ahorro' || ws[0] === 'ahorre') {
     if (!m) return { tipo: 'nada', razon: 'Falta el monto: "ahorro casa 60000".' }
-    return { tipo: 'ahorro', monto: m.monto }
+    return { tipo: 'ahorro', monto: m.monto, meta: buscarMeta(ws.slice(1), ctx) }
+  }
+
+  // "saqué 5000 de emergencias"
+  if (ws[0] === 'saque') {
+    if (!m) return { tipo: 'nada', razon: 'Falta el monto: "saqué 5000 de emergencias".' }
+    const meta = buscarMeta(ws.slice(1), ctx)
+    if (!meta) return { tipo: 'nada', razon: 'No encuentro esa meta. Escriba el nombre como está en Mis metas.' }
+    return { tipo: 'ahorro', monto: -m.monto, meta }
   }
 
   // Préstamos: "fabi me prestó 20000 concierto", "le presté 10000 a mamá técnico".
@@ -136,6 +147,12 @@ export function interpretar(linea: string, ctx: Contexto, respuesta?: Respuesta)
 }
 
 // El próximo día con ese nombre ("sabado" → el próximo sábado; "hoy", "manana"). Hoy cuenta si es ese día.
+// La meta cuyo nombre tiene alguna de las palabras escritas ("viaje" → "Viaje de fin de año").
+function buscarMeta(ws: string[], ctx: Contexto): string | null {
+  const utiles = ws.filter((w) => w.length > 2 && !RELLENO.includes(w) && !/\d/.test(w))
+  return (ctx.metas ?? []).find((nombre) => utiles.some((w) => palabras(nombre).some((p) => p.startsWith(w) || w.startsWith(p)))) ?? null
+}
+
 export function fechaDeDia(dia: string, hoy: Date): Date {
   const h = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())
   if (dia === 'hoy') return h

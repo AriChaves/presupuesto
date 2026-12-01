@@ -58,7 +58,14 @@ describe('nota rápida', () => {
     expect(interpretar('pagué la luz', ctx)).toMatchObject({ fijo: 'Luz' })
   })
   it('ahorro casa va al ahorro del grupo', () => {
-    expect(interpretar('ahorro casa 60000', ctx)).toEqual({ tipo: 'ahorro', monto: 60000 })
+    expect(interpretar('ahorro casa 60000', ctx)).toEqual({ tipo: 'ahorro', monto: 60000, meta: null })
+  })
+
+  it('ahorro y saqué van a la meta por su nombre', () => {
+    const c2 = { ...ctx, metas: ['Viaje de fin de año', 'Fondo de emergencia'] }
+    expect(interpretar('ahorro viaje 10000', c2)).toEqual({ tipo: 'ahorro', monto: 10000, meta: 'Viaje de fin de año' })
+    expect(interpretar('saqué 5000 de emergencias', c2)).toEqual({ tipo: 'ahorro', monto: -5000, meta: 'Fondo de emergencia' })
+    expect(interpretar('saqué 5000 de la playa', c2).tipo).toBe('nada')
   })
   it('sábado súper con fabi es un evento con Fabi', () => {
     expect(interpretar('sábado súper con fabi', ctx)).toEqual({ tipo: 'evento', concepto: 'Súper', dia: 'sabado', conPareja: true })

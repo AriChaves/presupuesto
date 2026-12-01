@@ -66,6 +66,15 @@ export function cuentaCon(movs: Movimiento[]): Cuenta {
   return { meDebe, leDebo, seDescuentan: Math.min(meDebe, leDebo), neto: r2(meDebe - leDebo) }
 }
 
+// Lo de ahora: lo que pasó después de la última vez que quedaron a mano (lo viejo ya está saldado).
+export function desdeUltimoAMano(movs: Movimiento[]): Movimiento[] {
+  let corte = -1
+  movs.forEach((m, i) => {
+    if (Math.abs(m.queda) < 0.5) corte = i
+  })
+  return movs.slice(corte + 1)
+}
+
 // La frase del saldo, que se da vuelta sola al cruzar cero.
 export function fraseSaldo(neto: number, otro: string, desdeOtro = false): string {
   if (Math.abs(neto) < 0.5) return 'Quedan a mano'

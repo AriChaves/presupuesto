@@ -170,11 +170,22 @@ export function resumenMes(renglones: RenglonMes[], moneda: Moneda, arrastre = 0
 // Lo que viene sobrando de los meses anteriores: desde `desde` hasta antes de `mes`.
 // Cada mes pasa al siguiente lo que entró menos lo que se gastó (solo lo marcado), por moneda.
 // Solo pasa lo que sobra: si un mes queda en negativo, el siguiente empieza en cero.
-export function sobranteArrastrado(renglones: RenglonMes[], desde: string | null, mes: string, moneda: Moneda = 'CRC'): number {
+// fijados: lo que la persona escribió a mano que le sobró al empezar un mes (manda sobre la cuenta,
+// y los meses siguientes siguen contando desde ese número).
+// Lo libre del mes en colones: lo que entró menos lo planeado en Fijos, Transporte y Extras.
+export function libreDelMes(rs: RenglonMes[], arrastreCRC = 0): number {
+  const r = resumenMes(rs, 'CRC', arrastreCRC)
+  const plan = (tipo: string) => rs.filter((x) => x.tipo === tipo && (x.moneda ?? 'CRC') === 'CRC').reduce((s, x) => s + x.monto, 0)
+  return r.entradas + Math.max(0, r.cambio) - plan('fijo') - plan('transporte') - plan('extra')
+}
+
+export function sobranteArrastrado(renglones: RenglonMes[], desde: string | null, mes: string, moneda: Moneda = 'CRC', fijados: Record<string, number> = {}): number {
+  if (fijados[mes] !== undefined) return fijados[mes]
   if (!desde || mes <= desde) return 0
   // Mes por mes: lo que sobra pasa al siguiente; si queda en negativo, no se pasa nada.
   let pasa = 0
   for (let m = desde; m < mes; m = moverMes(m, 1)) {
+    if (fijados[m] !== undefined) pasa = fijados[m]
     const neto = renglones
       .filter((r) => r.mes === m && (r.moneda ?? 'CRC') === moneda)
       .reduce((s, r) => s + (r.tipo === 'entrada' || r.tipo === 'cambio' ? contado(r) : -contado(r)), 0)

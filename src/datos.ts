@@ -39,7 +39,7 @@ export async function leerPerfil(id: string): Promise<Perfil | null> {
 }
 
 // ───────────── Lo personal: usuarios/{uid}/{coleccion} ─────────────
-export type ColPersonal = 'cuentas' | 'sobres' | 'plantillas' | 'renglones' | 'prestamos' | 'notas' | 'eventos'
+export type ColPersonal = 'cuentas' | 'sobres' | 'plantillas' | 'renglones' | 'prestamos' | 'notas' | 'eventos' | 'metas' | 'movsMeta'
 
 const personal = (col: ColPersonal) => collection(db, 'usuarios', uid(), col)
 
@@ -174,11 +174,24 @@ export async function leerDesdeMes(): Promise<string | null> {
 export const guardarDesdeMes = (desdeMes: string | null) => setDoc(doc(db, 'usuarios', uid()), { desdeMes }, { merge: true })
 
 // Lo que viene sobrando de los meses anteriores a `mes`, por moneda (0 si está apagado).
+// Lo que la persona escribió a mano que le sobró al empezar cada mes: { '2026-12': { CRC: 70000 } }.
+export type ArrastreFijo = Record<string, Partial<PorMoneda>>
+
+export async function leerArrastreFijo(): Promise<ArrastreFijo> {
+  const s = await getDoc(doc(db, 'usuarios', uid()))
+  return (s.data()?.arrastreFijo as ArrastreFijo | undefined) ?? {}
+}
+
+// null: vuelve a la cuenta automática.
+export const guardarArrastreFijo = (mes: string, moneda: 'CRC' | 'USD', valor: number | null) =>
+  setDoc(doc(db, 'usuarios', uid()), { arrastreFijo: { [mes]: { [moneda]: valor === null ? deleteField() : valor } } }, { merge: true })
+
 export async function cargarArrastre(mes: string): Promise<PorMoneda> {
-  const desde = await leerDesdeMes()
-  if (!desde || mes <= desde) return { CRC: 0, USD: 0 }
-  const anteriores = await listar<Renglon>('renglones', where('mes', '>=', desde), where('mes', '<', mes))
-  return { CRC: sobranteArrastrado(anteriores, desde, mes, 'CRC'), USD: sobranteArrastrado(anteriores, desde, mes, 'USD') }
+  const [desde, fijo] = await Promise.all([leerDesdeMes(), leerArrastreFijo()])
+  const de = (m: 'CRC' | 'USD') => Object.fromEntries(Object.entries(fijo).filter(([, v]) => typeof v?.[m] === 'number').map(([k, v]) => [k, v[m] as number]))
+  const sinCuenta = !desde || mes <= desde
+  const anteriores = sinCuenta ? [] : await listar<Renglon>('renglones', where('mes', '>=', desde), where('mes', '<', mes))
+  return { CRC: sobranteArrastrado(anteriores, desde, mes, 'CRC', de('CRC')), USD: sobranteArrastrado(anteriores, desde, mes, 'USD', de('USD')) }
 }
 
 // Tipo de cambio de ARi que escribió la última vez (colones por dólar).

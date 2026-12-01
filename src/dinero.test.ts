@@ -128,6 +128,12 @@ describe('sobrante que pasa al mes siguiente', () => {
   it('si diciembre queda en negativo, a enero no pasa nada', () => {
     expect(sobranteArrastrado(datos, '2026-11', '2027-01')).toBe(0)
   })
+  it('lo que escribe a mano manda, y los meses siguientes cuentan desde ahí', () => {
+    const d2 = [r('2026-11', 'entrada', 100000), r('2026-12', 'entrada', 50000), r('2026-12', 'fijo', 20000)]
+    expect(sobranteArrastrado(d2, '2026-11', '2026-12', 'CRC', { '2026-12': 70000 })).toBe(70000)
+    expect(sobranteArrastrado(d2, '2026-11', '2027-01', 'CRC', { '2026-12': 70000 })).toBe(100000)
+    expect(sobranteArrastrado(d2, null, '2026-12', 'CRC', { '2026-12': 5000 })).toBe(5000)
+  })
   it('un mes negativo no le quita al que viene después', () => {
     const d2 = [
       r('2026-11', 'entrada', 100),

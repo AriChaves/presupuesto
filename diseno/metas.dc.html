@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Metas de ahorro — mías y con Fabi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1E1B18}a:hover{color:#000000}
+.ph{width:390px;height:844px;border-radius:36px;overflow:hidden;background:#FFFFFF;box-shadow:0 20px 50px rgba(40,30,20,.16);display:flex;flex-direction:column;position:relative;font-family:Inter,sans-serif;color:#1E1B18}
+.in{padding:24px 20px 0;display:flex;flex-direction:column;gap:12px}
+.lbl{font:700 18px 'Space Grotesk',sans-serif;color:#1E1B18}
+.ttl{font:700 26px 'Space Grotesk',sans-serif;letter-spacing:-.5px}
+.num{font-family:'Space Grotesk',sans-serif;font-weight:700}
+.h{font:700 16px 'Space Grotesk',sans-serif}
+.sm{font-size:13px;font-weight:600;color:#5E5850}
+.t1{font-size:15px;font-weight:600}
+.t2{font-size:12px;color:#5E5850;font-weight:500}
+.env{border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.flap{height:22px;clip-path:polygon(0 0,100% 0,50% 100%)}
+.eb{padding:0 14px 12px;display:flex;flex-direction:column;gap:4px}
+.bar{height:8px;border-radius:4px;background:rgba(30,27,24,.14);overflow:hidden;display:flex}
+.bar>div{height:8px;background:#1E1B18}
+.soft{border:2px solid #EEE9E2;border-radius:18px;padding:12px 14px}
+.line{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #F0ECE6}
+.line:last-child{border-bottom:none}
+.pill{height:44px;padding:0 16px;border-radius:22px;border:none;background:#1E1B18;color:#FFFFFF;font:700 14px Inter,sans-serif}
+.pill.w{background:#FFFFFF;color:#1E1B18;border:2px solid #1E1B18}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:2px solid #EEE9E2;background:#FFFFFF;font:700 14px Inter,sans-serif;color:#1E1B18}
+.chip.on{border-color:#1E1B18;background:#F4F1EC}
+.fld{height:50px;border-radius:14px;border:2px solid #EEE9E2;padding:0 14px;font:600 15px Inter,sans-serif;color:#1E1B18;box-sizing:border-box;width:100%;display:flex;align-items:center}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;background:#F4F1EC;border-radius:16px;padding:4px}
+.sg{height:44px;border-radius:12px;border:none;background:transparent;font:700 14px Inter,sans-serif;color:#5E5850}
+.sg.on{background:#1E1B18;color:#FFFFFF}
+.tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px}
+.sw{width:52px;height:32px;border-radius:16px;background:#1E1B18;padding:3px;box-sizing:border-box;display:flex;justify-content:flex-end;flex-shrink:0}
+.sw>span{width:26px;height:26px;border-radius:13px;background:#FFFFFF}
+.nav{position:absolute;left:16px;right:16px;bottom:16px;height:62px;border-radius:31px;background:#1E1B18;display:flex;align-items:center;justify-content:space-between;padding:0 7px}
+.tab{text-decoration:none;height:48px;padding:0 11px;border-radius:24px;color:#FFFFFF;font-size:12px;font-weight:700;display:flex;align-items:center}
+.tab.on{background:#FFFFFF;color:#1E1B18}
+.plus{text-decoration:none;width:48px;height:48px;border-radius:24px;background:#FFD59E;color:#1E1B18;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:600}
+.step{width:40px;height:40px;border-radius:20px;border:2px solid #1E1B18;background:#FFFFFF;font:800 18px Inter,sans-serif;color:#1E1B18;flex-shrink:0}
+</style>
+</helmet>
+<div style="width: 1840px; height: 1100px; box-sizing: border-box; background: #F1ECE4; padding: 56px; display: flex; flex-direction: column; gap: 32px; font-family: Inter, sans-serif; color: #1E1B18">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <span style="font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; letter-spacing: -1px">Metas de ahorro</span>
+    <span style="font-size: 20px; color: #5E5850">Una alcancía por meta. La app le dice cuánto apartar cada quincena y si le alcanza con lo libre.</span>
+  </div>
+  <div style="display: flex; gap: 56px">
+
+    <!-- 1 MIS METAS -->
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">1 · Mis metas</span>
+      <div class="ph"><div class="in">
+        <div style="display: flex; justify-content: space-between; align-items: center"><span class="ttl">Metas</span><button class="pill" style="height: 40px; font-size: 13px">+ Nueva meta</button></div>
+        <div class="soft" style="display: flex; justify-content: space-between; align-items: center; border-color: #1E1B18"><div style="display: flex; flex-direction: column"><span class="sm">Ahorrado en todas</span><span class="num" style="font-size: 28px">₡865.000</span></div><span class="t2" style="text-align: right">4 metas<br>1 con Fabi</span></div>
+        <span class="h">Con Fabi</span>
+        <sc-for list="{{juntas}}" as="m" hint-placeholder-count="1"><div class="env" style="background: {{m.bg}}"><div class="flap" style="background: {{m.fl}}"></div><div class="eb">
+          <div style="display: flex; justify-content: space-between; align-items: baseline"><span class="t1" style="font-weight: 700">{{m.n}}</span><span class="tag" style="background: #FFFFFF">{{m.estado}}</span></div>
+          <div style="display: flex; align-items: baseline; gap: 6px"><span class="num" style="font-size: 22px">₡{{m.lleva}}</span><span class="t2" style="color: #3D3830">de ₡{{m.meta}}</span></div>
+          <div class="bar"><div style="width: {{m.pa}}%"></div><div style="width: {{m.pf}}%; background: #5562D9"></div></div>
+          <span class="t2" style="color: #3D3830">{{m.ritmo}}</span>
+        </div></div></sc-for>
+        <span class="h">Mías</span>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{mias}}" as="m" hint-placeholder-count="3"><div class="env" style="background: {{m.bg}}"><div class="flap" style="background: {{m.fl}}; height: 16px"></div><div class="eb" style="padding-bottom: 10px; gap: 3px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline"><span class="t1" style="font-weight: 700">{{m.n}}</span><span class="num" style="font-size: 16px">₡{{m.lleva}} <span class="t2" style="color: #3D3830">/ ₡{{m.meta}}</span></span></div>
+            <div class="bar" style="height: 6px"><div style="width: {{m.p}}%; height: 6px"></div></div>
+            <div style="display: flex; justify-content: space-between"><span class="t2" style="color: #3D3830">{{m.ritmo}}</span><span class="tag" style="background: {{m.tagBg}}; color: {{m.tagFg}}">{{m.estado}}</span></div>
+          </div></div></sc-for>
+        </div>
+      </div>
+      <nav class="nav"><a class="tab on" href="#">Sobres</a><a class="tab" href="#">Calendario</a><a class="plus" href="#" aria-label="Nota rápida">+</a><a class="tab" href="#">Juntos</a><a class="tab" href="#">Más</a></nav></div>
+    </div>
+
+    <!-- 2 DETALLE -->
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">2 · Una meta por dentro</span>
+      <div class="ph"><div class="in">
+        <div style="display: flex; align-items: center; gap: 10px"><button class="step" aria-label="Volver" style="border-color: #EEE9E2">‹</button><span class="ttl" style="font-size: 24px">Viaje de fin de año</span></div>
+        <div class="env" style="background: #CDEBDD"><div class="flap" style="background: #B3DFCB; height: 40px"></div><div class="eb" style="padding: 2px 18px 18px; gap: 8px">
+          <span class="sm" style="color: #1F5C3E">Para diciembre 2027</span>
+          <div style="display: flex; align-items: baseline; gap: 8px"><span class="num" style="font-size: 38px; line-height: 1">₡40.000</span><span class="sm" style="color: #1F5C3E">de ₡250.000</span></div>
+          <div class="bar" style="height: 12px; border-radius: 6px"><div style="width: 16%; height: 12px"></div></div>
+          <div style="display: flex; justify-content: space-between"><span class="t2" style="color: #1F5C3E; font-weight: 700">16%</span><span class="t2" style="color: #1F5C3E; font-weight: 700">Faltan ₡210.000</span></div>
+        </div></div>
+        <div style="background: #EEF6F1; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px"><span class="t1" style="font-weight: 700; color: #1F5C3E">Va a tiempo</span><span style="font-size: 13px; color: #1F5C3E; line-height: 1.4">Aparte <strong>₡8.750 cada quincena</strong> (24 quincenas) y llega justo en diciembre 2027.</span></div>
+        <div style="display: flex; gap: 8px"><button class="pill" style="flex-grow: 1; height: 48px">Poner plata</button><button class="pill w" style="height: 48px">Sacar</button></div>
+        <div class="soft" style="display: flex; align-items: center; gap: 12px"><div style="display: flex; flex-direction: column; flex-grow: 1"><span class="t1" style="font-weight: 700">Apartar sola cada quincena</span><span class="t2">₡8.750 del sobre Libre cuando entra el salario</span></div><span class="sw"><span></span></span></div>
+        <span class="h">Movimientos</span>
+        <div class="soft" style="padding: 2px 14px">
+          <sc-for list="{{movs}}" as="v" hint-placeholder-count="3"><div class="line"><div style="display: flex; flex-direction: column; flex-grow: 1"><span class="t1">{{v.n}}</span><span class="t2">{{v.f}}</span></div><span class="num" style="font-size: 15px; color: {{v.c}}">{{v.m}}</span></div></sc-for>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- 3 NUEVA META -->
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">3 · Nueva meta</span>
+      <div class="ph"><div class="in" style="gap: 14px; flex-grow: 1; padding-bottom: 22px">
+        <span class="ttl" style="font-size: 24px">Nueva meta</span>
+        <label class="sm" for="mn" style="color: #1E1B18; font-weight: 700">¿Para qué ahorra?</label>
+        <input id="mn" class="fld" style="margin-top: -8px" value="Celular nuevo">
+        <span class="sm" style="color: #1E1B18; font-weight: 700">Color de la alcancía</span>
+        <div style="display: flex; gap: 10px; margin-top: -6px"><sc-for list="{{colores}}" as="c" hint-placeholder-count="5"><button aria-label="{{c.n}}" style="width: 40px; height: 40px; border-radius: 20px; background: {{c.bg}}; border: {{c.b}}"></button></sc-for></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <div style="display: flex; flex-direction: column; gap: 6px"><span class="sm" style="color: #1E1B18; font-weight: 700">¿Cuánto?</span><span class="fld num" style="font-size: 20px">₡180.000</span></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><span class="sm" style="color: #1E1B18; font-weight: 700">Ya tengo</span><span class="fld num" style="font-size: 20px; color: #5E5850">₡0</span></div>
+        </div>
+        <span class="sm" style="color: #1E1B18; font-weight: 700">¿Para cuándo?</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: -6px"><button class="chip">3 meses</button><button class="chip on">6 meses</button><button class="chip">1 año</button><button class="chip">Sin fecha</button></div>
+        <span class="sm" style="color: #1E1B18; font-weight: 700">¿De quién es?</span>
+        <div class="seg" style="margin-top: -6px"><button class="sg on">Mía</button><button class="sg">Con Fabi</button></div>
+        <div style="background: #FFF4E5; border-radius: 16px; padding: 12px 14px; font-size: 13px; line-height: 1.45; color: #6A3F00">Le toca apartar <strong>₡15.000 cada quincena</strong> para llegar en junio 2027. Hoy le quedan ₡13.084 libres por quincena: <strong>no alcanza</strong>. Puede ponerle 1 año (₡7.500).</div>
+        <button class="pill" style="height: 56px; border-radius: 28px; font-size: 16px; margin-top: auto">Crear meta</button>
+      </div></div>
+    </div>
+
+    <!-- 4 REPARTIR -->
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">4 · Entró el salario: repartir</span>
+      <div class="ph"><div class="in" style="gap: 12px; flex-grow: 1; padding-bottom: 22px">
+        <div style="background: #1E1B18; color: #FFFFFF; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; color: #CFCAC2">15 de diciembre</span><span style="font-size: 16px; font-weight: 700">Entró el salario: ₡300.000</span></div>
+        <span class="ttl" style="font-size: 22px">¿Cuánto aparta para sus metas?</span>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{repartir}}" as="r" hint-placeholder-count="4"><div class="soft" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: {{r.bg}}; border-color: {{r.bg}}">
+            <div style="display: flex; flex-direction: column; flex-grow: 1; gap: 1px"><span class="t1" style="font-weight: 700">{{r.n}}</span><span class="t2" style="color: #3D3830">{{r.sub}}</span></div>
+            <button class="step" aria-label="Menos">−</button><span class="num" style="font-size: 16px; min-width: 64px; text-align: center">₡{{r.m}}</span><button class="step" aria-label="Más" style="background: #1E1B18; color: #FFFFFF">+</button>
+          </div></sc-for>
+        </div>
+        <div class="soft" style="display: flex; flex-direction: column; gap: 6px; border-color: #1E1B18">
+          <div style="display: flex; justify-content: space-between"><span class="t1">Libre esta quincena</span><span class="num">₡13.084</span></div>
+          <div style="display: flex; justify-content: space-between"><span class="t1">A metas mías</span><span class="num">−₡13.084</span></div>
+          <div style="display: flex; justify-content: space-between"><span class="t1" style="font-weight: 700">Queda libre</span><span class="num">₡0</span></div>
+        </div>
+        <span class="t2" style="line-height: 1.5">El Viaje va a tiempo. El Celular queda en pausa hasta que sobre más. La casa ya está en su sobre del mes.</span>
+        <div class="soft" style="font-size: 13px; color: #3D3830; line-height: 1.5; padding: 10px 14px; background: #F4F1EC; border-color: #F4F1EC"><strong>Con nota rápida:</strong> "ahorro viaje 10000" o "saqué 5000 de emergencias"</div>
+        <button class="pill" style="height: 56px; border-radius: 28px; font-size: 16px; margin-top: auto">Apartar ₡73.084</button>
+      </div></div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1840,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      juntas: [{ n: 'Casa con Fabi', lleva: '740.000', meta: '2.000.000', pa: 22, pf: 15, estado: '37%', ritmo: 'Ari ₡440.000 · Fabi ₡300.000 · llegan en junio 2027', bg: '#D9E0FF', fl: '#C3CDFF' }],
+      mias: [
+        { n: 'Fondo de emergencia', lleva: '85.000', meta: '300.000', p: 28, ritmo: 'Sin fecha · ₡4.334 por quincena', estado: 'Va bien', tagBg: '#FFFFFF', tagFg: '#1F5C3E', bg: '#FFE3BF', fl: '#FFD59E' },
+        { n: 'Viaje de fin de año', lleva: '40.000', meta: '250.000', p: 16, ritmo: 'Dic 2027 · ₡8.750 por quincena', estado: 'A tiempo', tagBg: '#FFFFFF', tagFg: '#1F5C3E', bg: '#CDEBDD', fl: '#B3DFCB' },
+        { n: 'Celular nuevo', lleva: '0', meta: '180.000', p: 0, ritmo: 'Jun 2027 · ₡15.000 por quincena', estado: 'En pausa', tagBg: '#FFFFFF', tagFg: '#A3341C', bg: '#FFD6DD', fl: '#F9BFCA' }
+      ],
+      movs: [
+        { n: 'Puse plata', f: '15 nov', m: '+₡20.000', c: '#1F6B48' },
+        { n: 'Puse plata', f: '30 nov', m: '+₡25.000', c: '#1F6B48' },
+        { n: 'Saqué: depósito del hotel', f: '30 nov', m: '−₡5.000', c: '#A3341C' }
+      ],
+      colores: [
+        { n: 'Durazno', bg: '#FFD59E', b: '3px solid transparent' },
+        { n: 'Menta', bg: '#B3DFCB', b: '3px solid transparent' },
+        { n: 'Rosado', bg: '#F9BFCA', b: '3px solid #1E1B18' },
+        { n: 'Lila', bg: '#C3CDFF', b: '3px solid transparent' },
+        { n: 'Arena', bg: '#E6DFD4', b: '3px solid transparent' }
+      ],
+      repartir: [
+        { n: 'Casa con Fabi', sub: 'Ya va en el sobre Casa', m: '60.000', bg: '#D9E0FF' },
+        { n: 'Viaje', sub: 'Para ir a tiempo', m: '8.750', bg: '#CDEBDD' },
+        { n: 'Emergencias', sub: 'Lo que sobra', m: '4.334', bg: '#FFE3BF' },
+        { n: 'Celular', sub: 'En pausa', m: '0', bg: '#FFD6DD' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

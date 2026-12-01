@@ -18,6 +18,12 @@ export type Grupo = {
   plan?: Record<string, number>
 }
 export type Meta = { nombre: string; monto: number; moneda: Moneda; fecha: string }
+// Metas de ahorro de cada quien (usuarios/{uid}/metas): solo las ve su dueño.
+// fecha: '2027-06' o null (sin fecha). auto: apartar sola cada quincena; ultimaAuto: la quincena
+// en que ya se apartó sola ('2026-12-15').
+export type MetaMia = { id: string; nombre: string; color: string; monto: number; fecha: string | null; porQuincena?: number; auto: boolean; ultimaAuto?: string; creadaEn: number }
+// Plata que se puso (+) o se sacó (−) de una meta. renglon_id: lo que eso anotó en el mes.
+export type MovMeta = { id: string; meta_id: string; monto: number; motivo: string; fecha: string; renglon_id: string | null }
 // Lo que cada quien pone en el ahorro del grupo (monto negativo = lo sacaron).
 export type Aporte = { id: string; quien: string; monto: number; moneda: Moneda; fecha: string; nota: string }
 export type Miembro = { grupo_id: string; user_id: string }
@@ -100,7 +106,7 @@ export type Prestamo = {
 }
 
 // Nota rápida guardada: lo que escribió, dónde se acomodó y cómo deshacerlo.
-export type Deshacer = { col: 'renglones' | 'prestamos' | 'eventos'; id: string; antes?: Record<string, unknown> } | { grupo: string; col: 'gastos' | 'ahorros' | 'notas' | 'eventos'; id: string }
+export type Deshacer = { col: 'renglones' | 'prestamos' | 'eventos' | 'movsMeta'; id: string; antes?: Record<string, unknown> } | { grupo: string; col: 'gastos' | 'ahorros' | 'notas' | 'eventos'; id: string }
 export type Nota = { id: string; texto: string; donde: string; detalle: string; color: string; deshacer: Deshacer[]; creadoEn: number }
 // Calendario. 'pago' y 'mandado' son de cada quien (usuarios/{uid}/eventos); 'juntos' es del grupo
 // (grupos/{gid}/eventos) y lo ven los dos.

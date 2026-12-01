@@ -16,6 +16,10 @@ export type Vista =
   | { p: 'juntos' }
   | { p: 'calendario' }
   | { p: 'casa'; id: string }
+  | { p: 'metas' }
+  | { p: 'meta'; id: string }
+  | { p: 'nuevaMeta' }
+  | { p: 'repartir' }
   | { p: 'deudas' }
   | { p: 'notas' }
   | { p: 'plantillas' }

@@ -8,6 +8,7 @@ import { Entrar } from './pantallas/Entrar'
 import { Sobres } from './pantallas/Sobres'
 import { Calendario } from './pantallas/Calendario'
 import { Casa } from './pantallas/Casa'
+import { MisMetas, UnaMeta, NuevaMeta, Repartir } from './pantallas/Metas'
 import { Juntos } from './pantallas/Juntos'
 import { Deudas } from './pantallas/Deudas'
 import { Notas } from './pantallas/Notas'
@@ -42,9 +43,13 @@ const TAB_DE: Partial<Record<Vista['p'], Vista['p']>> = {
   pagos: 'ajustes',
   grupo: 'juntos',
   gasto: 'inicio',
+  metas: 'inicio',
+  meta: 'inicio',
+  nuevaMeta: 'inicio',
+  repartir: 'inicio',
 }
 // Pantallas que se ven solas, sin el menú de abajo.
-const SIN_MENU: Vista['p'][] = ['renglon', 'gasto', 'cambiar', 'plantillas', 'cuentas']
+const SIN_MENU: Vista['p'][] = ['renglon', 'gasto', 'cambiar', 'plantillas', 'cuentas', 'nuevaMeta', 'repartir']
 
 export function App() {
   const [sesion, setSesion] = useState<User | null | undefined>(undefined)
@@ -97,6 +102,10 @@ export function App() {
         {vista.p === 'deudas' && <Deudas />}
         {vista.p === 'calendario' && <Calendario />}
         {vista.p === 'casa' && <Casa id={vista.id} />}
+        {vista.p === 'metas' && <MisMetas />}
+        {vista.p === 'meta' && <UnaMeta id={vista.id} />}
+        {vista.p === 'nuevaMeta' && <NuevaMeta />}
+        {vista.p === 'repartir' && <Repartir />}
         {vista.p === 'notas' && <Notas key={nota ? 'n' : 's'} />}
         {vista.p === 'mes' && <Mes key={`${vista.mes}-${vista.pestana}`} mesInicial={vista.mes} pestanaInicial={vista.pestana} />}
         {vista.p === 'renglon' && <EditarRenglon mes={vista.mes} tipo={vista.tipo} id={vista.id} />}

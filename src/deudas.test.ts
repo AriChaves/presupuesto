@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cuentaCon, fraseSaldo, movimientosCon, type MovGasto } from './deudas'
+import { cuentaCon, desdeUltimoAMano, fraseSaldo, movimientosCon, type MovGasto } from './deudas'
 
 // El ejemplo del diseño: préstamo del concierto y tres gastos a medias.
 const g = (id: string, fecha: string, descripcion: string, pagado_por: string, monto: number, extra: Partial<MovGasto> = {}): MovGasto => ({
@@ -35,6 +35,11 @@ describe('deudas con Fabi', () => {
     const conPago = movimientosCon(gastos, [{ id: 'p', fecha: '2026-12-10', de: 'ari', a: 'fabi', monto: 14500 }], 'ari', 'fabi')
     expect(cuentaCon(conPago).neto).toBe(0)
     expect(fraseSaldo(cuentaCon(conPago).neto, 'Fabi')).toBe('Quedan a mano')
+  })
+  it('después de quedar a mano, lo viejo ya no se muestra', () => {
+    const pagado = movimientosCon([...gastos, g('5', '2026-12-20', 'Pizza', 'ari', 6000)], [{ id: 'p', fecha: '2026-12-10', de: 'ari', a: 'fabi', monto: 14500 }], 'ari', 'fabi')
+    expect(desdeUltimoAMano(pagado).map((m) => m.para)).toEqual(['Pizza'])
+    expect(desdeUltimoAMano(movs)).toHaveLength(4)
   })
   it('la frase se da vuelta sola al cruzar cero', () => {
     expect(fraseSaldo(-14500, 'Fabi')).toBe('Usted le debe')

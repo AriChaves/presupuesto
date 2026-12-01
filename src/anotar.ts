@@ -4,9 +4,10 @@
 import { agregar, agregarAporte, agregarEventoGrupo, agregarGasto, agregarNotaGrupo, borrar, borrarDelGrupo, cambiar, listar, misGrupos, where } from './datos'
 import { colones, contado, dividir, mesDe, mesPresupuesto, moverMes } from './dinero'
 import { fechaDeDia, type Contexto, type Borrador, type Persona } from './notas'
-import type { Deshacer, Grupo, Nota, Perfil, Prestamo, Renglon } from './tipos'
+import type { Deshacer, Grupo, MetaMia, Nota, Perfil, Prestamo, Renglon } from './tipos'
+import { moverMeta } from './metasDatos'
 
-export type Entorno = { yo: Perfil; grupo: Grupo | null; pareja: Persona | null; mes: string; renglones: Renglon[]; prestamos: Prestamo[] }
+export type Entorno = { yo: Perfil; grupo: Grupo | null; pareja: Persona | null; mes: string; renglones: Renglon[]; prestamos: Prestamo[]; metas: MetaMia[] }
 
 // Con quién se comparte: la otra persona del grupo (con cuenta o anotada sin cuenta).
 export function parejaDe(g: Grupo | null, yo: string): Persona | null {
@@ -19,9 +20,9 @@ export function parejaDe(g: Grupo | null, yo: string): Persona | null {
 
 export async function cargarEntorno(yo: Perfil): Promise<Entorno> {
   const mes = mesPresupuesto(new Date())
-  const [grupos, renglones, prestamos] = await Promise.all([misGrupos(), listar<Renglon>('renglones', where('mes', '==', mes)), listar<Prestamo>('prestamos')])
+  const [grupos, renglones, prestamos, metas] = await Promise.all([misGrupos(), listar<Renglon>('renglones', where('mes', '==', mes)), listar<Prestamo>('prestamos'), listar<MetaMia>('metas')])
   const grupo = grupos.find((g) => g.meta) ?? grupos[0] ?? null
-  return { yo, grupo, pareja: parejaDe(grupo, yo.id), mes, renglones, prestamos }
+  return { yo, grupo, pareja: parejaDe(grupo, yo.id), mes, renglones, prestamos, metas }
 }
 
 export function contextoDe(e: Entorno): Contexto {
@@ -30,6 +31,7 @@ export function contextoDe(e: Entorno): Contexto {
     pareja: e.pareja,
     personas: nombres.filter((n) => n !== e.pareja?.nombre).map((nombre) => ({ id: `persona:${nombre}`, nombre })),
     fijos: e.renglones.filter((r) => r.tipo === 'fijo').map((r) => r.nombre),
+    metas: e.metas.map((m) => m.nombre),
   }
 }
 
@@ -149,6 +151,13 @@ async function guardar(b: Borrador, e: Entorno): Promise<Resultado> {
     }
 
     case 'ahorro': {
+      if (b.meta) {
+        const meta = e.metas.find((m) => m.nombre === b.meta)
+        if (!meta) throw new Error('No encuentro esa meta.')
+        const r = await moverMeta(meta, b.monto, b.monto < 0 ? 'Nota rápida' : '')
+        const d: Deshacer[] = [{ col: 'movsMeta', id: r.mov }, { col: 'renglones', id: r.renglon }]
+        return { donde: `Meta · ${meta.nombre}`, detalle: `${b.monto < 0 ? '−' : '+'}${colones(Math.abs(b.monto))}`, color: COLOR.libre, deshacer: d }
+      }
       const { grupo } = necesitaGrupo()
       const a = await agregarAporte(grupo.id, { quien: e.yo.id, monto: b.monto, moneda: 'CRC', fecha: hoy(), nota: 'Nota rápida' })
       const mia = await agregar('renglones', { ...base(e.mes), tipo: 'extra', nombre: `Ahorro juntos (${grupo.nombre})`, monto: b.monto, hecho: true })

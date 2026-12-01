@@ -156,9 +156,9 @@ function Tarjeta(props: { b: Borrador; pareja: string; guardando: boolean; alAno
       lineas = b.fijo ? <Linea texto="Le pongo el check en" valor="Fijos" /> : <span className="peq">Revise el nombre en Mes → Fijos.</span>
       break
     case 'ahorro':
-      titulo = 'Ahorro de la casa'
-      monto = b.monto
-      lineas = <Linea texto="Va al sobre" valor="Casa juntos" />
+      titulo = b.meta ? (b.monto < 0 ? `Saco de ${b.meta}` : `Ahorro: ${b.meta}`) : 'Ahorro de la casa'
+      monto = Math.abs(b.monto)
+      lineas = <Linea texto={b.monto < 0 ? 'Vuelve a' : 'Va a'} valor={b.meta ? (b.monto < 0 ? 'Libre' : 'Mis metas') : 'Casa juntos'} />
       break
     case 'evento':
       titulo = b.concepto
@@ -166,7 +166,6 @@ function Tarjeta(props: { b: Borrador; pareja: string; guardando: boolean; alAno
         <>
           <Linea texto="Día" valor={b.dia} />
           {b.conPareja && <Linea texto="Con" valor={pareja} />}
-          <span className="peq suave" style={{ paddingTop: 6 }}>El calendario llega pronto: por ahora queda guardada como nota.</span>
         </>
       )
       break

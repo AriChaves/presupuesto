@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { cambiar, cargarArrastre, leerTipoARi, listar, misGrupos, where } from '../datos'
-import { Cargando, Check, MensajeError, useCarga, useHacer, useSesion, type Pestana } from '../comun'
+import { cambiar, cargarArrastre, guardarArrastreFijo, leerArrastreFijo, leerTipoARi, listar, misGrupos, where } from '../datos'
+import { Cargando, Check, MensajeError, PedirMonto, useCarga, useHacer, useSesion, type Pestana } from '../comun'
 import {
   colonesQueFaltan,
   contado,
@@ -35,14 +35,15 @@ export function Mes({ mesInicial, pestanaInicial }: { mesInicial?: string; pesta
   const [error, setError] = useState<string | null>(null)
   const carga = useCarga(async () => {
     await ponerFijosSolos(mes)
-    const [renglones, arrastre, grupos, cambios, tipoARi] = await Promise.all([
+    const [renglones, arrastre, grupos, cambios, tipoARi, fijo] = await Promise.all([
       listar<Renglon>('renglones', where('mes', '==', mes)),
       cargarArrastre(mes),
       misGrupos(),
       listar<Renglon>('renglones', where('tipo', '==', 'cambio')),
       leerTipoARi(),
+      leerArrastreFijo(),
     ])
-    return { renglones, arrastre, grupos: Object.fromEntries(grupos.map((g) => [g.id, g.nombre])), tipo: tipoARi?.compra || ultimoTipoDeCambio(cambios) }
+    return { fijo, renglones, arrastre, grupos: Object.fromEntries(grupos.map((g) => [g.id, g.nombre])), tipo: tipoARi?.compra || ultimoTipoDeCambio(cambios) }
   }, [mes])
   const hacer = useHacer(setError, carga.recargar)
   const d = carga.datos
@@ -93,12 +94,9 @@ export function Mes({ mesInicial, pestanaInicial }: { mesInicial?: string; pesta
           {pestana === 'entrada' && (
             <div className="card" style={{ overflow: 'hidden' }}>
               {(['CRC', 'USD'] as Moneda[])
-                .filter((m) => d.arrastre[m] !== 0)
+                .filter((m) => m === 'CRC' || d.arrastre.USD !== 0 || d.renglones.some((r) => r.moneda === 'USD'))
                 .map((m) => (
-                  <div className="renglon" key={m} style={{ cursor: 'default' }}>
-                    <span style={{ flex: 1 }}>Sobró de {nombreMes(moverMes(mes, -1), false).toLowerCase()}</span>
-                    <strong className="num">{dinero(d.arrastre[m], m)}</strong>
-                  </div>
+                  <Sobro key={m} mes={mes} moneda={m} monto={d.arrastre[m]} aMano={typeof d.fijo[mes]?.[m] === 'number'} hacer={hacer} />
                 ))}
               <Lista renglones={d.renglones.filter((r) => r.tipo === 'entrada')} editar={editar} marcar={marcar} vacio="Sin entradas este mes." />
               <Cambios
@@ -120,6 +118,38 @@ export function Mes({ mesInicial, pestanaInicial }: { mesInicial?: string; pesta
           {pestana !== 'transporte' && <span className="suave peq" style={{ textAlign: 'center' }}>Toque un renglón para cambiarlo, abonar o borrarlo</span>}
         </>
       )}
+    </div>
+  )
+}
+
+// Lo que sobró del mes anterior: sale de la cuenta, pero si a usted le sobró otro monto lo cambia aquí.
+function Sobro({ mes, moneda, monto, aMano, hacer }: { mes: string; moneda: Moneda; monto: number; aMano: boolean; hacer: (fn: () => Promise<unknown>) => Promise<void> }) {
+  const [cambiando, setCambiando] = useState(false)
+  const anterior = nombreMes(moverMes(mes, -1), false).toLowerCase()
+  if (cambiando) {
+    return (
+      <div className="renglon" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'stretch', gap: 6, padding: '10px 14px' }}>
+        <span className="peq" style={{ fontWeight: 600 }}>¿Cuánto le sobró de {anterior}{moneda === 'USD' ? ' en dólares' : ''}?</span>
+        <PedirMonto
+          etiqueta={`Lo que sobró de ${anterior}`}
+          inicial={monto}
+          boton="Guardar"
+          alCancelar={() => setCambiando(false)}
+          alListo={(n) => (setCambiando(false), hacer(() => guardarArrastreFijo(mes, moneda, n)))}
+        />
+        <button className="btn texto" style={{ alignSelf: 'flex-start' }} onClick={() => (setCambiando(false), hacer(() => guardarArrastreFijo(mes, moneda, 0)))}>No me sobró nada</button>
+      </div>
+    )
+  }
+  return (
+    <div className="renglon" style={{ cursor: 'default' }}>
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+        <span>Sobró de {anterior}{moneda === 'USD' ? ' ($)' : ''}</span>
+        <span className="peq suave">{aMano ? 'Lo puso usted' : 'Cuenta automática'}</span>
+      </span>
+      <strong className="num">{dinero(monto, moneda)}</strong>
+      <button className="btn texto" style={{ minHeight: 36 }} onClick={() => setCambiando(true)}>Cambiar</button>
+      {aMano && <button className="btn texto" style={{ minHeight: 36 }} onClick={() => hacer(() => guardarArrastreFijo(mes, moneda, null))}>Auto</button>}
     </div>
   )
 }

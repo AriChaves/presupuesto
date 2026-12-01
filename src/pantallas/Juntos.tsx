@@ -1,9 +1,21 @@
 import { useState, type FormEvent } from 'react'
-import { agregarPago, cambiarGasto, leerTipoARi, listarAportes, listarNotasGrupo } from '../datos'
-import { Cargando, MensajeError, PedirMonto, cargarGrupos, useCarga, useHacer, useSesion } from '../comun'
+import { agregarPago, borrar, borrarGasto, borrarPago, cambiarGasto, leerTipoARi, listar, listarAportes, listarNotasGrupo, where } from '../datos'
+import { BotonBorrar, Cargando, MensajeError, PedirMonto, cargarGrupos, useCarga, useHacer, useSesion } from '../comun'
+import type { Renglon } from '../tipos'
 import { colones, mesDe } from '../dinero'
-import { cuentaCon, fraseSaldo, movimientosCon } from '../deudas'
+import { cuentaCon, desdeUltimoAMano, fraseSaldo, movimientosCon } from '../deudas'
 import { parejaDe } from '../anotar'
+
+// Borra gastos o pagos del grupo, y lo que esos gastos habían puesto en su presupuesto.
+async function borrarMovimientos(gid: string, ids: string[]) {
+  const quitar = new Set(ids)
+  const suyos = await listar<Renglon>('renglones', where('grupo_id', '==', gid))
+  await Promise.all([
+    ...ids.map((id) => borrarGasto(gid, id).catch(() => undefined)),
+    ...ids.map((id) => borrarPago(gid, id).catch(() => undefined)),
+    ...suyos.filter((r) => r.gasto_id && quitar.has(r.gasto_id)).map((r) => borrar('renglones', r.id)),
+  ])
+}
 
 // Lo de los dos: el saldo con la pareja (se descuenta solo), los sobres compartidos y las notas como chat.
 export function Juntos() {
@@ -38,7 +50,9 @@ export function Juntos() {
   const gastos = x.d.gastos.filter((g) => g.grupo_id === grupo.id)
   const pagos = x.d.pagos.filter((p) => p.grupo_id === grupo.id)
   const movs = otro ? movimientosCon(gastos, pagos, yo.id, otro.id) : []
-  const cuenta = cuentaCon(movs)
+  // La cuenta y la lista empiezan después de la última vez que quedaron a mano.
+  const recientes = desdeUltimoAMano(movs)
+  const cuenta = cuentaCon(recientes)
   const nombre = otro?.nombre ?? 'su pareja'
   const casa = x.aportes.reduce((s, a) => s + (a.moneda === 'USD' ? a.monto * x.tipo : a.monto), 0)
   const mes = mesDe(new Date())
@@ -129,11 +143,19 @@ export function Juntos() {
         </button>
       </div>
 
-      {movs.length > 0 && (
+      {recientes.length > 0 && (
         <>
-          <h2 className="h">Cómo se fue descontando</h2>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+            <h2 className="h">Cómo se fue descontando</h2>
+            <BotonBorrar
+              etiqueta="todos estos movimientos"
+              texto="Borrar todo"
+              pregunta={`¿Borrar ${recientes.length}? No se puede deshacer`}
+              alBorrar={() => hacer(() => borrarMovimientos(grupo.id, recientes.map((m) => m.id)))}
+            />
+          </div>
           <div className="suave-caja" style={{ padding: '2px 14px' }}>
-            {movs.slice(-8).map((m) => (
+            {recientes.map((m) => (
               <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderBottom: '1px solid var(--linea2)', opacity: m.porRevisar ? 0.5 : 1 }}>
                 <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, gap: 2 }}>
                   <span style={{ fontWeight: 600 }}>{m.para}</span>
@@ -143,6 +165,7 @@ export function Juntos() {
                   <span className={`monto ${m.valor > 0 ? 'mas-txt' : 'menos-txt'}`} style={{ fontSize: 15 }}>{m.valor > 0 ? '+' : '−'}{colones(Math.abs(m.valor))}</span>
                   <span className="peq suave">{Math.abs(m.queda) < 0.5 ? 'quedan a mano' : m.queda < 0 ? `queda: usted debe ${colones(-m.queda)}` : `queda: ${nombre} debe ${colones(m.queda)}`}</span>
                 </div>
+                <BotonBorrar etiqueta={m.para} alBorrar={() => hacer(() => borrarMovimientos(grupo.id, [m.id]))} />
               </div>
             ))}
           </div>
