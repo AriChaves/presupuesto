@@ -35,7 +35,7 @@ export function Notas() {
               </button>
               <span className="burbuja-ok" style={{ background: n.color, color: 'var(--tinta)', display: 'flex', gap: 8 }}>
                 <strong>→ {n.donde}</strong>
-                <span style={{ color: '#3D3830' }}>{n.detalle}</span>
+                <span style={{ color: 'var(--tinta2)' }}>{n.detalle}</span>
               </span>
               {abierta === n.id && (
                 <div style={{ display: 'flex', gap: 8, alignSelf: 'flex-end' }}>

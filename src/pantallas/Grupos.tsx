@@ -211,7 +211,7 @@ export function GrupoDetalle({ id }: { id: string }) {
                   borderRadius: 12,
                   border: `1px solid ${actual ? 'var(--tinta)' : listo ? 'var(--verde-claro)' : 'var(--debe-fondo)'}`,
                   background: actual ? 'var(--tinta)' : listo ? 'var(--verde-claro)' : 'var(--debe-fondo)',
-                  color: actual ? '#fff' : listo ? 'var(--verde)' : 'var(--debe)',
+                  color: actual ? 'var(--en-tinta)' : listo ? 'var(--verde)' : 'var(--debe)',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',

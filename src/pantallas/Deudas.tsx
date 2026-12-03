@@ -86,7 +86,7 @@ export function Deudas() {
           {personas.map((p) => (
             <div key={p.nombre} className="suave-caja" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span className="av" style={{ background: p.conApp ? 'var(--fabi)' : 'var(--s-transporte)', color: p.conApp ? '#fff' : 'var(--tinta)' }}>{p.nombre[0]}</span>
+                <span className="av" style={{ background: p.conApp ? 'var(--fabi)' : 'var(--s-transporte)', color: p.conApp ? 'var(--en-tinta)' : 'var(--tinta)' }}>{p.nombre[0]}</span>
                 <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
                   <strong>{p.nombre}</strong>
                   <span className="peq suave">{Math.abs(p.neto) < 0.5 ? 'Quedan a mano' : p.neto > 0 ? 'Le debe a usted' : 'Usted le debe'}{p.conApp ? ' · a la otra persona le sale' : ''}</span>
@@ -95,7 +95,7 @@ export function Deudas() {
               </div>
               {p.lineas.map((l, i) => (
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, paddingLeft: 46 }}>
-                  <span style={{ color: '#3D3830' }}>{l.para}</span>
+                  <span style={{ color: 'var(--tinta2)' }}>{l.para}</span>
                   <span className={l.valor >= 0 ? 'mas-txt' : 'menos-txt'} style={{ fontWeight: 700 }}>{l.valor >= 0 ? '+' : '−'}{colones(Math.abs(l.valor))}</span>
                 </div>
               ))}
@@ -196,7 +196,7 @@ function NuevoPrestamo({ conocidos, alCerrar, hacerPersonal }: { conocidos: stri
       )}
       {partes && !esPareja && <label className="campo"><span>¿En cuántas partes?</span><input className="inp num" inputMode="numeric" value={cuotas} onChange={(ev) => setCuotas(ev.target.value.replace(/\D/g, ''))} /></label>}
       {nombre && (
-        <div className="aviso" style={{ background: esPareja ? 'var(--azul-claro)' : 'var(--campo)', color: esPareja ? '#2E3266' : 'var(--suave)' }}>
+        <div className="aviso" style={{ background: esPareja ? 'var(--azul-claro)' : 'var(--campo)', color: esPareja ? 'var(--usd-txt)' : 'var(--suave)' }}>
           {esPareja
             ? `${nombre} tiene la app: le va a salir "${yoPreste ? `Le debes a ${yo.nombre}` : `${yo.nombre} te debe`} ${leerMonto(monto) ? colones(leerMonto(monto)) : ''}${para ? ` · ${para}` : ''}" para confirmarlo.`
             : `${nombre} no tiene la app: esta deuda solo la ve usted.`}

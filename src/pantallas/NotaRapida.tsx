@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Cargando, MensajeError, useCarga, useSesion } from '../comun'
 import { colones } from '../dinero'
-import { interpretar, type Borrador, type Respuesta } from '../notas'
+import { interpretar, type Borrador, type Persona, type Respuesta } from '../notas'
 import { COLOR, anotar, cargarEntorno, contextoDe } from '../anotar'
 import { mensaje } from '../firebase'
 
@@ -77,6 +77,7 @@ export function NotaRapida({ inicial = '', juntos = false, alCerrar }: { inicial
                 alAnotar={guardar}
                 alCambiar={() => (setBorrador(null), entrada.current?.focus())}
                 alResponder={(r) => leer(texto, r)}
+                alDividir={e.pareja ? (modo) => setBorrador(dividirCon(borrador, modo, e.pareja!)) : undefined}
               />
             )}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -108,15 +109,30 @@ export function NotaRapida({ inicial = '', juntos = false, alCerrar }: { inicial
 
 function Linea({ texto, valor }: { texto: string; valor: ReactNode }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '9px 0', borderBottom: '1px solid rgba(30,27,24,.1)' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '9px 0', borderBottom: '1px solid var(--pista)' }}>
       <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{texto}</span>
       <span className="monto" style={{ fontSize: 15 }}>{valor}</span>
     </div>
   )
 }
 
-function Tarjeta(props: { b: Borrador; pareja: string; guardando: boolean; alAnotar: () => void; alCambiar: () => void; alResponder: (r: Respuesta) => void }) {
-  const { b, pareja, guardando, alAnotar, alCambiar, alResponder } = props
+type Modo = 'medias' | 'debo' | 'medebe'
+
+// Cambia cómo se reparte un gasto con la pareja: a medias, o la plata completa para uno.
+function dividirCon(b: Borrador, modo: Modo, pareja: Persona): Borrador {
+  if (b.tipo !== 'medias' && b.tipo !== 'prestamo') return b
+  const concepto = b.tipo === 'medias' ? b.concepto : b.motivo
+  if (modo === 'medias') {
+    const pagoYo = b.tipo === 'medias' ? b.pagoYo : b.meDeben
+    return { tipo: 'medias', concepto: concepto || 'Gasto', monto: b.monto, pagoYo, persona: pareja, cadaUno: Math.round((b.monto / 2) * 100) / 100 }
+  }
+  return { tipo: 'prestamo', meDeben: modo === 'medebe', persona: pareja, monto: b.monto, motivo: concepto === 'Gasto' ? '' : concepto }
+}
+
+function Tarjeta(props: { b: Borrador; pareja: string; guardando: boolean; alAnotar: () => void; alCambiar: () => void; alResponder: (r: Respuesta) => void; alDividir?: (m: Modo) => void }) {
+  const { b, pareja, guardando, alAnotar, alCambiar, alResponder, alDividir } = props
+  const conPareja = !!alDividir && ((b.tipo === 'medias') || (b.tipo === 'prestamo' && b.persona.nombre === pareja))
+  const modo: Modo | null = b.tipo === 'medias' ? 'medias' : b.tipo === 'prestamo' ? (b.meDeben ? 'medebe' : 'debo') : null
   const se = b.tipo !== 'nada' && b.tipo !== 'pregunta'
   const color =
     b.tipo === 'gasto' ? COLOR[b.sobre] : b.tipo === 'medias' || b.tipo === 'ahorro' || b.tipo === 'evento' ? COLOR.juntos : b.tipo === 'prestamo' ? COLOR.deuda : b.tipo === 'pago_fijo' ? COLOR.fijos : COLOR.libre
@@ -141,7 +157,7 @@ function Tarjeta(props: { b: Borrador; pareja: string; guardando: boolean; alAno
       )
       break
     case 'prestamo':
-      titulo = b.meDeben ? `Le prestó a ${b.persona.nombre}` : `${b.persona.nombre} le prestó`
+      titulo = b.motivo || (b.meDeben ? `${b.persona.nombre} le debe` : `Le debe a ${b.persona.nombre}`)
       monto = b.monto
       lineas = (
         <>
@@ -189,14 +205,21 @@ function Tarjeta(props: { b: Borrador; pareja: string; guardando: boolean; alAno
   const puede = se && !(b.tipo === 'pago_fijo' && !b.fijo)
   return (
     <div className="sobre" style={{ background: color, boxShadow: '0 8px 22px rgba(40,30,20,.12)', cursor: 'default' }}>
-      <div className="solapa" style={{ background: 'rgba(30,27,24,.08)' }} />
+      <div className="solapa" style={{ background: 'var(--pista)' }} />
       <div className="cuerpo" style={{ gap: 6, paddingBottom: 14 }}>
-        <span className="peq" style={{ fontWeight: 600, color: '#3D3830' }}>Así lo anoto</span>
+        <span className="peq" style={{ fontWeight: 600, color: 'var(--tinta2)' }}>Así lo anoto</span>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
           <span className="monto" style={{ fontSize: 24, minWidth: 0, overflowWrap: 'anywhere' }}>{titulo}</span>
           {monto !== null && <span className="monto" style={{ fontSize: 24 }}>{colones(monto)}</span>}
         </div>
         {lineas}
+        {conPareja && (
+          <div className="segs" role="group" aria-label="Cómo se reparte" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', marginTop: 4 }}>
+            <button className={`seg ${modo === 'medias' ? 'on' : ''}`} aria-pressed={modo === 'medias'} onClick={() => alDividir!('medias')}>A medias</button>
+            <button className={`seg ${modo === 'debo' ? 'on' : ''}`} aria-pressed={modo === 'debo'} onClick={() => alDividir!('debo')}>Le debo todo</button>
+            <button className={`seg ${modo === 'medebe' ? 'on' : ''}`} aria-pressed={modo === 'medebe'} onClick={() => alDividir!('medebe')}>Me debe todo</button>
+          </div>
+        )}
         <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
           {puede && <button className="btn verde" style={{ flex: 1 }} disabled={guardando} onClick={alAnotar}>Anotar</button>}
           <button className="btn borde" onClick={alCambiar}>Cambiar</button>

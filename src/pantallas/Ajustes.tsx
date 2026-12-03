@@ -5,6 +5,7 @@ import { colones, mesPresupuesto } from '../dinero'
 import { cuentaCon, movimientosCon } from '../deudas'
 import { parejaDe } from '../anotar'
 import { activarAvisos, avisosActivados, enCelular } from '../avisos'
+import { aplicarModo, modoGuardado, type ModoColor } from '../temas'
 import type { Cuenta, Plantilla, Prestamo } from '../tipos'
 import { PlantillasSeccion, SobranteSeccion } from './Cuentas'
 import { TransporteDeCadaSemana } from './Presupuesto'
@@ -25,6 +26,7 @@ function Cabeza({ titulo }: { titulo: string }) {
 export function Ajustes() {
   const { yo, ir, salir } = useSesion()
   const [avisos, setAvisos] = useState(avisosActivados)
+  const [modo, setModo] = useState<ModoColor>(modoGuardado)
   const [error, setError] = useState<string | null>(null)
   const carga = useCarga(() => leerTipoARi(), [])
   const hacer = useHacer(setError, carga.recargar)
@@ -88,6 +90,16 @@ export function Ajustes() {
 
       <h2 className="h">Ajustes</h2>
       <div className="suave-caja" style={{ padding: 0, overflow: 'hidden' }}>
+        <div className="renglon" style={{ minHeight: 52, cursor: 'default', flexDirection: 'column', alignItems: 'stretch', gap: 8, padding: '12px 16px' }}>
+          <span style={{ fontWeight: 600 }}>Colores</span>
+          <div className="segs" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+            {(['claro', 'oscuro', 'celular'] as ModoColor[]).map((m) => (
+              <button key={m} className={`seg${modo === m ? ' on' : ''}`} onClick={() => (setModo(m), aplicarModo(m))}>
+                {m === 'claro' ? 'Claro' : m === 'oscuro' ? 'Oscuro' : 'Según el celular'}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="renglon" style={{ minHeight: 52, cursor: 'default' }}>
           <span style={{ flex: 1, fontWeight: 600 }}>Me pagan</span>
           <strong>15 y fin de mes</strong>

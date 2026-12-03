@@ -78,8 +78,8 @@ export function Juntos() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <h1 className="ttl" style={{ fontSize: 26 }}>{yo.nombre} + {nombre}</h1>
         <div style={{ display: 'flex' }} aria-hidden="true">
-          <span className="av" style={{ background: 'var(--tinta)', color: '#fff' }}>{yo.nombre[0]}</span>
-          <span className="av" style={{ background: 'var(--fabi)', color: '#fff', marginLeft: -8, border: '2px solid #fff' }}>{nombre[0]}</span>
+          <span className="av" style={{ background: 'var(--tinta)', color: 'var(--en-tinta)' }}>{yo.nombre[0]}</span>
+          <span className="av" style={{ background: 'var(--fabi)', color: 'var(--en-tinta)', marginLeft: -8, border: '2px solid var(--fondo)' }}>{nombre[0]}</span>
         </div>
       </div>
       <MensajeError texto={error ?? carga.error} />
@@ -87,12 +87,12 @@ export function Juntos() {
       {porConfirmar.map((g) => {
         const meDebe = g.pagado_por === yo.id
         return (
-          <div key={g.id} style={{ background: 'var(--tinta)', color: '#fff', borderRadius: 18, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="peq" style={{ color: '#CFCAC2', fontWeight: 600 }}>{nombre} anotó</span>
+          <div key={g.id} style={{ background: 'var(--tinta)', color: 'var(--en-tinta)', borderRadius: 18, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span className="peq" style={{ color: 'var(--en-tinta-suave)', fontWeight: 600 }}>{nombre} anotó</span>
             <span style={{ fontWeight: 600 }}>{meDebe ? `${nombre} te debe` : `Le debes a ${nombre}`} {colones(g.monto)}{g.motivo ? ` · ${g.motivo}` : ''}</span>
             <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
-              <button className="btn chico" style={{ background: '#fff', color: 'var(--tinta)' }} onClick={() => hacer(() => cambiarGasto(grupo.id, g.id, { estado: 'ok' }))}>Está bien</button>
-              <button className="btn chico" style={{ background: 'transparent', border: '1.5px solid #CFCAC2', color: '#fff' }} onClick={() => hacer(() => cambiarGasto(grupo.id, g.id, { estado: 'rechazada' }))}>No es así</button>
+              <button className="btn chico" style={{ background: 'var(--chip)', color: 'var(--tinta)' }} onClick={() => hacer(() => cambiarGasto(grupo.id, g.id, { estado: 'ok' }))}>Está bien</button>
+              <button className="btn chico" style={{ background: 'transparent', border: '1.5px solid var(--en-tinta-suave)', color: 'var(--en-tinta)' }} onClick={() => hacer(() => cambiarGasto(grupo.id, g.id, { estado: 'rechazada' }))}>No es así</button>
             </div>
           </div>
         )
@@ -103,7 +103,7 @@ export function Juntos() {
         <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ fontWeight: 600 }}>{nombre} le debe a usted</span><span className="monto mas-txt">{colones(cuenta.meDebe)}</span></div>
         {cuenta.seDescuentan > 0 && (
           <div className="peq suave" style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
-            <span style={{ flex: 1, borderTop: '2px dashed #DCD5CB' }} />se descuentan {colones(cuenta.seDescuentan)}<span style={{ flex: 1, borderTop: '2px dashed #DCD5CB' }} />
+            <span style={{ flex: 1, borderTop: '2px dashed var(--linea)' }} />se descuentan {colones(cuenta.seDescuentan)}<span style={{ flex: 1, borderTop: '2px dashed var(--linea)' }} />
           </div>
         )}
         <div style={{ background: cuenta.neto < 0 ? 'var(--debe-fondo)' : 'var(--a-favor-fondo)', borderRadius: 16, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -130,14 +130,14 @@ export function Juntos() {
         <button className="sobre" style={{ background: 'var(--s-casa)', flex: 1 }} onClick={() => ir({ p: 'casa', id: grupo.id })}>
           <div className="solapa" style={{ background: 'var(--s-casa-solapa)', height: 16 }} />
           <div className="cuerpo" style={{ paddingBottom: 8 }}>
-            <span className="peq" style={{ color: '#2E3266', fontWeight: 700 }}>Casa</span>
+            <span className="peq" style={{ color: 'var(--usd-txt)', fontWeight: 700 }}>Casa</span>
             <span className="monto" style={{ fontSize: 16 }}>{colones(casa)}</span>
           </div>
         </button>
         <button className="sobre" style={{ background: 'var(--s-transporte)', flex: 1 }} onClick={() => ir({ p: 'grupo', id: grupo.id })}>
           <div className="solapa" style={{ background: 'var(--s-transporte-solapa)', height: 16 }} />
           <div className="cuerpo" style={{ paddingBottom: 8 }}>
-            <span className="peq" style={{ color: '#1F5C3E', fontWeight: 700 }}>Gastado juntos</span>
+            <span className="peq" style={{ color: 'var(--a-favor)', fontWeight: 700 }}>Gastado juntos</span>
             <span className="monto" style={{ fontSize: 16 }}>{colones(gastadoMes)}</span>
           </div>
         </button>

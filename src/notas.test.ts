@@ -61,6 +61,12 @@ describe('nota rápida', () => {
     expect(interpretar('ahorro casa 60000', ctx)).toEqual({ tipo: 'ahorro', monto: 60000, meta: null })
   })
 
+  it('"le debo" y "me debe" son la plata completa con la pareja, no a medias', () => {
+    expect(interpretar('Le debo 2624.48 colones', ctx)).toEqual({ tipo: 'prestamo', meDeben: false, persona: fabi, monto: 2624.48, motivo: '' })
+    expect(interpretar('fabi me debe 5000 de la cena', ctx)).toEqual({ tipo: 'prestamo', meDeben: true, persona: fabi, monto: 5000, motivo: 'Cena' })
+    expect(interpretar('le debo 3000 a mamá', ctx)).toMatchObject({ tipo: 'prestamo', meDeben: false, persona: mama, monto: 3000 })
+  })
+
   it('ahorro y saqué van a la meta por su nombre', () => {
     const c2 = { ...ctx, metas: ['Viaje de fin de año', 'Fondo de emergencia'] }
     expect(interpretar('ahorro viaje 10000', c2)).toEqual({ tipo: 'ahorro', monto: 10000, meta: 'Viaje de fin de año' })

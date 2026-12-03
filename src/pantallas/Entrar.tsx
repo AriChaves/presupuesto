@@ -48,7 +48,7 @@ export function Entrar() {
     <div className="app">
       <form className="contenido" onSubmit={enviar} style={{ justifyContent: 'center' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, paddingBottom: 8 }}>
-          <div aria-hidden="true" style={{ width: 72, height: 72, borderRadius: 22, background: 'var(--verde)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 34, fontWeight: 800 }}>₡</div>
+          <div aria-hidden="true" style={{ width: 72, height: 72, borderRadius: 22, background: 'var(--verde)', color: 'var(--en-tinta)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 34, fontWeight: 800 }}>₡</div>
           <h1 className="titulo" style={{ fontSize: 26 }}>Presupuesto</h1>
           <span className="suave" style={{ fontSize: 14, textAlign: 'center' }}>{modo === 'entrar' ? 'Su plata por quincena, en colones y dólares' : 'Crear cuenta nueva'}</span>
         </div>

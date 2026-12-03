@@ -88,6 +88,9 @@ export type Renglon = {
   // Transporte por semana: monto = bus + uber.
   bus?: number
   uber?: number
+  // Transporte por días: lo de un día (bus y uber) y cada día de la semana: voy, fui (gastado) o no.
+  porDia?: { bus: number; uber: number }
+  dias?: Record<string, 'voy' | 'fui' | 'no'>
 }
 
 export type Prestamo = {
@@ -123,6 +126,8 @@ export type Evento = {
   avisar: boolean
   autor: string
   grupo_id?: string
+  // Si es un pago que ya estaba en el presupuesto (fijo o extra): no se cobra dos veces.
+  renglon_id?: string | null
 }
 
 // Nota de los dos, la ve todo el grupo (chat de Juntos).

@@ -6,7 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 // porque dentro de la app de Android no hace falta y dejaría pantallas viejas guardadas.
 export default defineConfig(({ mode }) => ({
   // Versión que se ve en Ajustes, para saber qué app tiene instalada. Súbala junto con versionName de android/app/build.gradle.
-  define: { __VERSION__: JSON.stringify('4.4') },
+  define: { __VERSION__: JSON.stringify('4.7') },
   plugins: [
     react(),
     mode !== 'android' &&

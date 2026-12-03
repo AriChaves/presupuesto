@@ -105,6 +105,16 @@ export function interpretar(linea: string, ctx: Contexto, respuesta?: Respuesta)
     return { tipo: 'ahorro', monto: -m.monto, meta }
   }
 
+  // "le debo 2624 a fabi", "fabi me debe 5000": la plata completa, no a medias.
+  const debo = /\b(le\s+)?debo\b/.test(n)
+  const meDebe = /\bme\s+debe\b/.test(n)
+  if ((debo || meDebe) && m) {
+    const quien = persona ?? ctx.pareja ?? nombreSuelto(texto, ['le', 'debo', 'me', 'debe', 'a'])
+    if (!quien) return { tipo: 'nada', razon: 'No sé a quién. Ej.: "le debo 5000 a mamá".' }
+    const motivo = resto(texto, ['le', 'debo', 'me', 'debe', 'colones', quien.nombre, ...nombres])
+    return { tipo: 'prestamo', meDeben: meDebe, persona: quien, monto: m.monto, motivo: mayuscula(motivo) }
+  }
+
   // Préstamos: "fabi me prestó 20000 concierto", "le presté 10000 a mamá técnico".
   const mePresto = /\bme\s+presto\b/.test(n) || respuesta === 'me_presto'
   const lePreste = /\b(le\s+)?preste\b/.test(n) || respuesta === 'le_preste'

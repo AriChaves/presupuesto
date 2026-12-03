@@ -134,3 +134,33 @@ export function recordarForma(uid: string, f: Forma) {
     // Sin almacenamiento: se usa la de la cuenta.
   }
 }
+
+// Modo claro, oscuro o el del celular. Se guarda en el celular; estilos.css tiene los colores.
+export type ModoColor = 'claro' | 'oscuro' | 'celular'
+
+export function modoGuardado(): ModoColor {
+  try {
+    const m = localStorage.getItem('modo')
+    return m === 'claro' || m === 'oscuro' ? m : 'celular'
+  } catch {
+    return 'celular'
+  }
+}
+
+export function aplicarModo(m: ModoColor) {
+  const raiz = document.documentElement
+  if (m === 'celular') raiz.removeAttribute('data-modo')
+  else raiz.setAttribute('data-modo', m)
+  try {
+    localStorage.setItem('modo', m)
+  } catch {
+    // Sin almacenamiento: dura mientras la app esté abierta.
+  }
+  ponerColorBarra()
+}
+
+// La barra de arriba del navegador con el color del fondo.
+export function ponerColorBarra() {
+  const fondo = getComputedStyle(document.documentElement).getPropertyValue('--fondo').trim()
+  if (fondo) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', fondo)
+}

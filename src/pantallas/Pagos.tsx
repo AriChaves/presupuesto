@@ -19,7 +19,7 @@ export async function cargarVencimientos(hasta?: Date): Promise<ProximoPago[]> {
   ])
   // Gastos fijos y lo que se le debe a un grupo: por quincena (30 del mes anterior o 15 del mes). Lo demás: ese día de su mes.
   const fechaDe = (x: Renglon) =>
-    x.tipo === 'fijo' || x.grupo_id ? fechaQuincena(x.mes, x.dia_vence!) : new Date(Number(x.mes.slice(0, 4)), Number(x.mes.slice(5)) - 1, x.dia_vence!)
+    x.tipo === 'fijo' || x.tipo === 'extra' || x.grupo_id ? fechaQuincena(x.mes, x.dia_vence!) : new Date(Number(x.mes.slice(0, 4)), Number(x.mes.slice(5)) - 1, x.dia_vence!)
   const limite = hasta ?? new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0)
   const pendientes = [...renglones, ...siguiente].filter((x) => !x.hecho && x.dia_vence && fechaDe(x) <= limite)
   // Lo de un grupo se paga junto: una sola línea por grupo, día y moneda.

@@ -109,7 +109,7 @@ function FormularioCambio(props: { mes: string; faltan: number; tipoARi: { compr
         setRecibo('')
         if (tipoDe(m)) setTipo(String(tipoDe(m)))
       }}
-      style={{ height: 34, padding: '0 12px', borderRadius: 17, border: de === m ? 'none' : '1px solid var(--linea)', background: de === m ? 'var(--tinta)' : 'var(--blanco)', color: de === m ? '#fff' : 'var(--tinta)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
+      style={{ height: 34, padding: '0 12px', borderRadius: 17, border: de === m ? 'none' : '1px solid var(--linea)', background: de === m ? 'var(--tinta)' : 'var(--blanco)', color: de === m ? 'var(--en-tinta)' : 'var(--tinta)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
     >
       {m === 'USD' ? '$ dólares' : '₡ colones'}
     </button>

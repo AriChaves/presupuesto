@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { agregar, agregarEventoGrupo, borrar, borrarDelGrupo, cambiar, cambiarEventoGrupo, listar, listarEventosGrupo, misGrupos } from '../datos'
+import { agregar, agregarEventoGrupo, borrar, borrarDelGrupo, cambiar, cambiarEventoGrupo, listar, listarEventosGrupo, misGrupos, where } from '../datos'
 import { BotonBorrar, Cargando, MensajeError, leerMonto, useCarga, useHacer, useSesion } from '../comun'
-import { colones, dinero, fechaQuincena, mesDe, moverMes, nombreMes, type ProximoPago } from '../dinero'
+import { colones, dinero, faltaDe, fechaQuincena, mesDe, mesPresupuesto, moverMes, nombreMes, type ProximoPago } from '../dinero'
 import { cuadricula, fechaTexto } from '../calendario'
-import type { Evento, TipoEvento } from '../tipos'
+import type { Evento, Renglon, TipoEvento } from '../tipos'
 import { cargarVencimientos } from './Pagos'
 
 export const COLOR_EVENTO: Record<TipoEvento, { punto: string; fondo: string; solapa: string; nombre: string }> = {
@@ -16,10 +16,21 @@ const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', '
 
 // Todos los eventos (los suyos y los de los dos) y los pagos pendientes, para el calendario y los avisos.
 export async function cargarCalendario(hasta: Date) {
-  const [propios, grupos, pagos] = await Promise.all([listar<Evento>('eventos'), misGrupos(), cargarVencimientos(hasta)])
+  const mes = mesPresupuesto(new Date())
+  const [propios, grupos, todos, renglones] = await Promise.all([
+    listar<Evento>('eventos'),
+    misGrupos(),
+    cargarVencimientos(hasta),
+    listar<Renglon>('renglones', where('mes', 'in', [mes, moverMes(mes, 1)])),
+  ])
   const grupo = grupos.find((g) => g.meta) ?? grupos[0] ?? null
   const deGrupo = grupo ? await listarEventosGrupo(grupo.id) : []
-  return { eventos: [...propios, ...deGrupo], pagos, grupo }
+  // Pagos del presupuesto que todavía no están pagados: se pueden poner en el calendario.
+  const porPagar = renglones.filter((r) => (r.tipo === 'fijo' || r.tipo === 'extra') && !r.hecho && !r.grupo_id).sort((a, b) => a.mes.localeCompare(b.mes) || a.nombre.localeCompare(b.nombre))
+  // Si un pago ya está en el calendario como evento, no sale dos veces.
+  const ligados = new Set(propios.map((e) => e.renglon_id).filter(Boolean))
+  const pagos = todos.filter((p) => !(p.ids ?? []).some((id) => ligados.has(id)))
+  return { eventos: [...propios, ...deGrupo], pagos, grupo, porPagar }
 }
 
 // Calendario: el mes en cuadrícula (lunes primero) con puntos de color; al tocar un día se ve qué hay.
@@ -66,6 +77,7 @@ export function Calendario() {
         <AgregarEvento
           fechaInicial={fechaTexto(mes, dia)}
           hayGrupo={!!d.grupo}
+          porPagar={d.porPagar}
           alCancelar={() => setAgregando(false)}
           alGuardar={(e) => {
             setAgregando(false)
@@ -103,8 +115,8 @@ export function Calendario() {
                     gap: 3,
                     fontSize: 13,
                     fontWeight: 700,
-                    background: esHoy(n) ? 'var(--tinta)' : '#F7F4EF',
-                    color: esHoy(n) ? '#fff' : 'var(--tinta)',
+                    background: esHoy(n) ? 'var(--tinta)' : 'var(--campo)',
+                    color: esHoy(n) ? 'var(--en-tinta)' : 'var(--tinta)',
                     outline: elegido ? '2px solid var(--fabi)' : salario.includes(n) ? '2px solid var(--tinta)' : 'none',
                     outlineOffset: -2,
                   }}
@@ -117,8 +129,8 @@ export function Calendario() {
               )
             })}
           </div>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: 12, fontWeight: 600, color: '#3D3830' }}>
-            <span style={{ color: '#A86418' }}>● Pago</span><span style={{ color: '#1F6B48' }}>● Mandado</span><span style={{ color: '#3A44B0' }}>● Con Fabi</span><span>▢ Salario</span>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: 12, fontWeight: 600, color: 'var(--tinta2)' }}>
+            <span style={{ color: 'var(--naranja)' }}>● Pago</span><span style={{ color: 'var(--a-favor)' }}>● Mandado</span><span style={{ color: 'var(--usd-sub)' }}>● Con Fabi</span><span>▢ Salario</span>
           </div>
 
           <h2 className="h">{DIAS[fSel.getDay()]} {dia}</h2>
@@ -132,13 +144,13 @@ export function Calendario() {
                 <div className="cuerpo" style={{ gap: 6 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                     <strong>{e.nombre}{e.hora ? ` · ${e.hora}` : ''}</strong>
-                    <span className="etiqueta" style={{ background: '#fff' }}>{e.tipo === 'juntos' ? 'Los dos' : c.nombre}</span>
+                    <span className="etiqueta" style={{ background: 'var(--chip)' }}>{e.tipo === 'juntos' ? 'Los dos' : c.nombre}</span>
                   </div>
                   {(e.presupuesto > 0 || e.aMedias) && <span className="peq">{e.presupuesto > 0 ? `Presupuesto ${colones(e.presupuesto)}` : ''}{e.aMedias ? `${e.presupuesto > 0 ? ' · ' : ''}a medias` : ''}</span>}
                   {e.lista.length > 0 && (
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                       {e.lista.map((l, k) => (
-                        <label key={k} style={{ fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,.7)', padding: '5px 9px', borderRadius: 9, cursor: 'pointer' }}>
+                        <label key={k} style={{ fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, background: 'var(--chip)', padding: '5px 9px', borderRadius: 9, cursor: 'pointer' }}>
                           <input type="checkbox" checked={l.hecho} onChange={() => cambiarLista(e, e.lista.map((y, j) => (j === k ? { ...y, hecho: !y.hecho } : y)))} style={{ accentColor: 'var(--tinta)' }} />
                           {l.n}
                         </label>
@@ -146,7 +158,15 @@ export function Calendario() {
                     </div>
                   )}
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                    {(e.lista.length > 0 || e.presupuesto > 0) && (
+                    {e.renglon_id ? (
+                      d.porPagar.some((r) => r.id === e.renglon_id) ? (
+                        <button className="btn verde chico" style={{ flex: 1 }} onClick={() => hacer(() => cambiar('renglones', e.renglon_id!, { hecho: true }))}>
+                          Ya lo pagué
+                        </button>
+                      ) : (
+                        <span className="peq" style={{ flex: 1, fontWeight: 700 }}>Pagado ✓ (ya está en su presupuesto)</span>
+                      )
+                    ) : (e.lista.length > 0 || e.presupuesto > 0) && (
                       <button className="btn verde chico" style={{ flex: 1 }} onClick={() => abrirNota(`${e.nombre.toLowerCase()} ${e.presupuesto || ''}${e.aMedias ? ' a medias' : ''}`.replace(/\s+/g, ' ').trim(), e.tipo === 'juntos')}>
                         Ya compramos → anotar gasto
                       </button>
@@ -177,7 +197,7 @@ function FilaPago({ p }: { p: ProximoPago }) {
 
 type Nuevo = Omit<Evento, 'id' | 'autor' | 'grupo_id'>
 
-function AgregarEvento({ fechaInicial, hayGrupo, alCancelar, alGuardar }: { fechaInicial: string; hayGrupo: boolean; alCancelar: () => void; alGuardar: (e: Nuevo) => void }) {
+function AgregarEvento({ fechaInicial, hayGrupo, porPagar, alCancelar, alGuardar }: { fechaInicial: string; hayGrupo: boolean; porPagar: Renglon[]; alCancelar: () => void; alGuardar: (e: Nuevo) => void }) {
   const [tipo, setTipo] = useState<TipoEvento>(hayGrupo ? 'juntos' : 'mandado')
   const [nombre, setNombre] = useState('')
   const [fecha, setFecha] = useState(fechaInicial)
@@ -187,6 +207,7 @@ function AgregarEvento({ fechaInicial, hayGrupo, alCancelar, alGuardar }: { fech
   const [presupuesto, setPresupuesto] = useState('')
   const [aMedias, setAMedias] = useState(hayGrupo)
   const [avisar, setAvisar] = useState(true)
+  const [ligado, setLigado] = useState<Renglon | null>(null)
   const tipos: TipoEvento[] = hayGrupo ? ['pago', 'mandado', 'juntos'] : ['pago', 'mandado']
 
   return (
@@ -201,6 +222,25 @@ function AgregarEvento({ fechaInicial, hayGrupo, alCancelar, alGuardar }: { fech
           </button>
         ))}
       </div>
+      {tipo === 'pago' && porPagar.length > 0 && (
+        <label className="campo">
+          <span>¿Es un pago que ya tiene en el presupuesto?</span>
+          <select
+            className="inp"
+            value={ligado?.id ?? ''}
+            onChange={(e) => {
+              const r = porPagar.find((x) => x.id === e.target.value) ?? null
+              setLigado(r)
+              if (r) (setNombre(r.nombre), setPresupuesto(String(faltaDe(r))), setAMedias(false))
+            }}>
+            <option value="">No, es uno nuevo</option>
+            {porPagar.map((r) => (
+              <option key={r.id} value={r.id}>{r.nombre} · {dinero(faltaDe(r), r.moneda)}{r.mes !== mesPresupuesto(new Date()) ? ` (${nombreMes(r.mes, false)})` : ''}</option>
+            ))}
+          </select>
+          {ligado && <span className="peq suave">Ya está en su presupuesto: no se vuelve a cobrar. Cuando lo pague, toque "Ya lo pagué".</span>}
+        </label>
+      )}
       <label className="campo"><span>Nombre</span><input className="inp" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Súper juntos" /></label>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
         <label className="campo"><span>Día</span><input className="inp" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
@@ -220,7 +260,7 @@ function AgregarEvento({ fechaInicial, hayGrupo, alCancelar, alGuardar }: { fech
         </form>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-        <label className="campo"><span>Presupuesto</span><input className="inp num" inputMode="decimal" value={presupuesto} onChange={(e) => setPresupuesto(e.target.value)} placeholder="₡" /></label>
+        <label className="campo"><span>Presupuesto</span><input className="inp num" inputMode="decimal" value={presupuesto} readOnly={!!ligado} onChange={(e) => setPresupuesto(e.target.value)} placeholder="₡" /></label>
         <div className="campo">
           <span>Se paga</span>
           <div className="segs" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
@@ -235,7 +275,7 @@ function AgregarEvento({ fechaInicial, hayGrupo, alCancelar, alGuardar }: { fech
       </label>
       <div style={{ display: 'flex', gap: 8 }}>
         <button className="btn verde" style={{ flex: 1 }} disabled={!nombre.trim() || !fecha}
-          onClick={() => alGuardar({ tipo, nombre: nombre.trim(), fecha, hora, lista: lista.map((n) => ({ n, hecho: false })), presupuesto: leerMonto(presupuesto), aMedias, avisar })}>
+          onClick={() => alGuardar({ tipo, nombre: nombre.trim(), fecha, hora, lista: lista.map((n) => ({ n, hecho: false })), presupuesto: leerMonto(presupuesto), aMedias, avisar, renglon_id: tipo === 'pago' && ligado ? ligado.id : null })}>
           Guardar
         </button>
         <button className="btn borde" onClick={alCancelar}>Cancelar</button>

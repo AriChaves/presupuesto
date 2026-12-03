@@ -5,6 +5,7 @@ import { PlantillasSeccion } from './Cuentas'
 import { BotonBorrar, Cargando, Check, Icono, MensajeError, PedirMonto, SelectMoneda, SelectQuincena, leerMonto, useCarga, useHacer, useSesion } from '../comun'
 import { MONEDAS, SIMBOLO, colonesQueFaltan, contado, convertir, cuentaColones, faltaDe, dinero, fechaQuincena, textoFecha, dolaresParaCambiar, mesDe, mesPresupuesto, moverMes, nombreMes, resumenMes, sumarPorMoneda, textoMonedas, ultimoTipoDeCambio, type Moneda, type PorMoneda } from '../dinero'
 import type { Cuenta, Plantilla, Renglon, Sobre, TipoRenglon } from '../tipos'
+import { diasDeSemana, diasIniciales, totalesSemana, type EstadoDia } from '../pases'
 
 const SECCIONES: { tipo: TipoRenglon; titulo: string; hecho: string }[] = [
   { tipo: 'entrada', titulo: 'Entradas', hecho: 'Recibido' },
@@ -283,7 +284,7 @@ function Seccion(props: {
         {MONEDAS.filter((m) => arrastre[m] !== 0).map((m) => (
           <div className="fila" key={m}>
             <div className="chk on" aria-hidden="true" style={{ cursor: 'default' }}>
-              <span style={{ color: '#fff', display: 'flex' }}>
+              <span style={{ color: 'var(--en-tinta)', display: 'flex' }}>
                 <Icono n="check" t={15} grosor={3} />
               </span>
             </div>
@@ -442,7 +443,7 @@ export function Cambios(props: { renglones: Renglon[]; hacer: Hacer; mes: string
         return (
           <div className="fila" key={id}>
             <div className="chk on" aria-hidden="true" style={{ cursor: 'default' }}>
-              <span style={{ color: '#fff', display: 'flex' }}>
+              <span style={{ color: 'var(--en-tinta)', display: 'flex' }}>
                 <Icono n="check" t={15} grosor={3} />
               </span>
             </div>
@@ -588,6 +589,7 @@ export function Semanas({ renglones, hacer, mes, hecho }: { renglones: Renglon[]
   const suma = (k: 'bus' | 'uber') => filas.reduce((s, f) => s + f[k], 0)
   const columnas = '26px 22px minmax(0, 1fr) minmax(0, 1fr) 68px 36px'
   const [ocupado, setOcupado] = useState(false)
+  const [abierta, setAbierta] = useState<Renglon | null>(null)
   const numeros = renglones.map((r) => Number(r.nombre.match(/\d+/)?.[0]))
   const faltan = [1, 2, 3, 4, 5].filter((n) => !numeros.includes(n))
 
@@ -639,7 +641,10 @@ export function Semanas({ renglones, hacer, mes, hecho }: { renglones: Renglon[]
       {filas.map(({ r, bus, uber }) => (
         <div key={r.id} style={{ display: 'grid', gridTemplateColumns: columnas, gap: 6, padding: '8px 16px', alignItems: 'center', borderBottom: '1px solid var(--linea2)' }}>
           <Check on={r.hecho} etiqueta={`${hecho}: ${r.nombre}`} alCambiar={() => hacer(() => cambiar('renglones', r.id, { hecho: !r.hecho }))} />
-          <strong style={{ fontSize: 15, textAlign: 'center' }}>{r.nombre.match(/\d+/)?.[0] ?? r.nombre}</strong>
+          <button style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 0, minHeight: 44, color: 'var(--verde)' }} aria-label={`Días de ${r.nombre}`} onClick={() => setAbierta(r)}>
+            <strong style={{ fontSize: 15, textDecoration: 'underline' }}>{r.nombre.match(/\d+/)?.[0] ?? r.nombre}</strong>
+            {r.dias && <span style={{ fontSize: 10 }}>{Object.values(r.dias).filter((e) => e !== 'no').length}d</span>}
+          </button>
           {celda(r, bus, 'bus', uber)}
           {celda(r, uber, 'uber', bus)}
           <strong className="num" style={{ textAlign: 'right', fontSize: 14 }}>{dinero(bus + uber)}</strong>
@@ -658,6 +663,8 @@ export function Semanas({ renglones, hacer, mes, hecho }: { renglones: Renglon[]
           <span />
         </div>
       )}
+      {filas.length > 0 && <span className="peq suave" style={{ display: 'block', padding: '0 16px 8px' }}>Toque el número de la semana para marcar día por día.</span>}
+      {abierta && <VentanaDias r={abierta} mes={mes} hacer={hacer} alCerrar={() => setAbierta(null)} />}
       {/* Un mes tiene a lo sumo 5 semanas: solo se ofrecen las que faltan. */}
       {faltan.length > 0 && (
         <div className="form-fila" style={filas.length ? undefined : { borderTop: 'none' }}>
@@ -673,6 +680,68 @@ export function Semanas({ renglones, hacer, mes, hecho }: { renglones: Renglon[]
         </div>
       )}
     </>
+  )
+}
+
+// Ventanita de una semana de transporte: lo de un día (bus y uber) y cada día marcado como
+// "voy" (guardado), "fui" (gastado) o "no fui" (no cuenta: esa plata queda libre).
+const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
+function VentanaDias({ r, mes, hacer, alCerrar }: { r: Renglon; mes: string; hacer: Hacer; alCerrar: () => void }) {
+  const n = r.orden || Number(r.nombre.match(/\d+/)?.[0]) || 1
+  const inicio = r.dias ?? diasIniciales(mes, n)
+  const cuentanAntes = Object.values(inicio).filter((e) => e !== 'no').length || 4
+  const [bus, setBus] = useState(String(r.porDia?.bus ?? Math.round((r.bus ?? 0) / cuentanAntes)))
+  const [uber, setUber] = useState(String(r.porDia?.uber ?? Math.round((r.uber ?? r.monto - (r.bus ?? 0)) / cuentanAntes)))
+  // Días del mes de esta semana; si antes se marcó la semana entera, los días que cuentan quedan como "fui".
+  const [dias, setDias] = useState<Record<string, EstadoDia>>(() =>
+    Object.fromEntries(diasDeSemana(mes, n).map((d) => [d, inicio[d] === 'voy' && r.hecho && !r.dias ? 'fui' : inicio[d] ?? 'no'])),
+  )
+  const porDia = { bus: leerMonto(bus), uber: leerMonto(uber) }
+  const t = totalesSemana(porDia, dias)
+  const libre = r.monto - t.monto
+  const fecha = (d: string) => {
+    const f = new Date(`${d}T12:00`)
+    return `${DIAS_CORTOS[f.getDay()]} ${f.getDate()}`
+  }
+  const opcion = (d: string, e: EstadoDia, texto: string) => (
+    <button key={e} className={`seg${dias[d] === e ? ' on' : ''}`} style={{ minHeight: 40, padding: '0 8px' }} onClick={() => setDias({ ...dias, [d]: e })}>
+      {texto}
+    </button>
+  )
+  async function guardar() {
+    await hacer(() => cambiar('renglones', r.id, { porDia, dias, ...t }))
+    alCerrar()
+  }
+  return (
+    <div className="capa" role="dialog" aria-modal="true" aria-label={`Días de ${r.nombre}`} onClick={(ev) => ev.target === ev.currentTarget && alCerrar()}>
+      <div className="hoja">
+        <h2 style={{ margin: 0 }}>{r.nombre}</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <label className="campo"><span>Bus por día</span><input className="inp num" inputMode="decimal" value={bus} onChange={(e) => setBus(e.target.value)} /></label>
+          <label className="campo"><span>Uber por día</span><input className="inp num" inputMode="decimal" value={uber} onChange={(e) => setUber(e.target.value)} /></label>
+        </div>
+        {Object.keys(dias).map((d) => (
+          <div key={d} style={{ display: 'grid', gridTemplateColumns: '56px 1fr', gap: 8, alignItems: 'center' }}>
+            <strong>{fecha(d)}</strong>
+            <div className="segs" style={{ flexWrap: 'nowrap' }}>
+              {opcion(d, 'voy', 'Voy')}
+              {opcion(d, 'fui', 'Fui ✓')}
+              {opcion(d, 'no', 'No fui')}
+            </div>
+          </div>
+        ))}
+        <div className="peq" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span>Gastado (fui): <strong className="num">{dinero(t.abonado)}</strong></span>
+          <span>Guardado (voy): <strong className="num">{dinero(t.monto - t.abonado)}</strong></span>
+          {libre > 0 && <span style={{ color: 'var(--verde)' }}>Le quedan libres <strong className="num">{dinero(libre)}</strong> de los días que no fue.</span>}
+          {libre < 0 && <span className="suave">Aparta <strong className="num">{dinero(-libre)}</strong> más que antes.</span>}
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn" style={{ flex: 1 }} onClick={alCerrar}>Cancelar</button>
+          <button className="btn verde" style={{ flex: 2 }} onClick={guardar}>Guardar</button>
+        </div>
+      </div>
+    </div>
   )
 }
 

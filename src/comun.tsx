@@ -190,7 +190,7 @@ export function Check({ on, alCambiar, etiqueta }: { on: boolean; alCambiar: () 
   return (
     <button className={`chk ${on ? 'on' : ''}`} onClick={alCambiar} aria-pressed={on} aria-label={etiqueta}>
       {on && (
-        <span style={{ color: '#fff', display: 'flex' }}>
+        <span style={{ color: 'var(--en-tinta)', display: 'flex' }}>
           <Icono n="check" t={15} grosor={3} />
         </span>
       )}

@@ -64,14 +64,14 @@ export function Casa({ id }: { id: string }) {
         <div className="solapa" style={{ background: 'var(--s-casa-solapa)', height: 40 }} />
         <div className="cuerpo" style={{ padding: '2px 18px 18px', gap: 8 }}>
           <span className="monto" style={{ fontSize: 38, lineHeight: 1 }}>{colones(total)}</span>
-          <span className="peq" style={{ color: '#2E3266', fontWeight: 600 }}>{meta ? `Meta ${colones(meta)} · faltan ${colones(faltan)}` : 'Todavía no tiene meta: póngala abajo.'}</span>
-          <div style={{ height: 12, borderRadius: 6, background: 'rgba(30,27,24,.14)', overflow: 'hidden', display: 'flex' }}>
+          <span className="peq" style={{ color: 'var(--usd-txt)', fontWeight: 600 }}>{meta ? `Meta ${colones(meta)} · faltan ${colones(faltan)}` : 'Todavía no tiene meta: póngala abajo.'}</span>
+          <div style={{ height: 12, borderRadius: 6, background: 'var(--pista)', overflow: 'hidden', display: 'flex' }}>
             {miembros.map((m, i) => <div key={m} style={{ width: `${meta ? Math.min(100, (Math.max(0, dePersona(m)) / meta) * 100) : 0}%`, background: colores[i % 2] }} />)}
           </div>
           <div style={{ display: 'flex', gap: 14, fontSize: 13, fontWeight: 600, flexWrap: 'wrap' }}>
-            {miembros.map((m, i) => <span key={m} style={{ color: i % 2 ? '#3A44B0' : undefined }}>● {nombre(m)} {colones(dePersona(m))}</span>)}
+            {miembros.map((m, i) => <span key={m} style={{ color: i % 2 ? 'var(--usd-sub)' : undefined }}>● {nombre(m)} {colones(dePersona(m))}</span>)}
           </div>
-          {llegan && <span className="peq" style={{ fontWeight: 600, color: '#2E3266' }}>Con {colones(ritmo)} al mes llegan en {nombreMes(llegan).toLowerCase()}</span>}
+          {llegan && <span className="peq" style={{ fontWeight: 600, color: 'var(--usd-txt)' }}>Con {colones(ritmo)} al mes llegan en {nombreMes(llegan).toLowerCase()}</span>}
           {meta > 0 && faltan === 0 && <span className="peq" style={{ fontWeight: 700, color: 'var(--a-favor)' }}>¡Llegaron a la meta!</span>}
         </div>
       </div>
@@ -80,7 +80,7 @@ export function Casa({ id }: { id: string }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 8, alignItems: 'end', height: 100 }}>
         {hist.map((h, i) => (
           <div key={h.m} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, justifyContent: 'flex-end', height: 100 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: '#3D3830' }}>{h.v ? `${Math.round(h.v / 1000)}k` : '0'}</span>
+            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--tinta2)' }}>{h.v ? `${Math.round(h.v / 1000)}k` : '0'}</span>
             <div style={{ width: '100%', height: Math.max(4, Math.round((h.v / tope) * 60)), background: i === 6 ? 'var(--fabi)' : 'var(--tinta)', borderRadius: 6 }} />
             <span className="peq suave">{MESES[Number(h.m.slice(5)) - 1]}</span>
           </div>
@@ -95,7 +95,7 @@ export function Casa({ id }: { id: string }) {
             <input
               key={`${n}-${v}`}
               className="inp chico num"
-              style={{ width: 120, textAlign: 'right', border: v ? undefined : '1.5px dashed #A69E92' }}
+              style={{ width: 120, textAlign: 'right', border: v ? undefined : '1.5px dashed var(--suave)' }}
               inputMode="decimal"
               defaultValue={v ? v.toLocaleString('en-US') : ''}
               placeholder="+ monto"

@@ -42,7 +42,7 @@ function Cabeza({ titulo, volver, etiqueta }: { titulo: string; volver: () => vo
 
 function Formulario({ mes, tipo, r, plantillas, volver }: { mes: string; tipo: TipoRenglon; r: Renglon | null; plantillas: Plantilla[]; volver: () => void }) {
   const esGasto = tipo !== 'entrada'
-  const conFecha = tipo === 'fijo' || tipo === 'entrada'
+  const conFecha = tipo === 'fijo' || tipo === 'entrada' || tipo === 'extra'
   const repetible = tipo === 'fijo' || tipo === 'entrada'
   const plantilla = r ? plantillas.find((p) => p.tipo === tipo && p.nombre === r.nombre) : undefined
 

@@ -1,12 +1,51 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { cargarArrastre, listar, where } from '../datos'
+import { cargarArrastre, leerTipoARi, listar, where } from '../datos'
 import { Cargando, MensajeError, useCarga, useSesion } from '../comun'
-import { colones, contado, dinero, libreDelMes, mesPresupuesto, moverMes, nombreMes, resumenMes, textoFecha } from '../dinero'
+import { colones, contado, cuentaQuincena, dinero, mesPresupuesto, moverMes, nombreMes, resumenMes, textoFecha, type Quincena } from '../dinero'
+import { deudaConPareja, type DeudaPareja } from '../quincena'
 import type { Evento, Renglon } from '../tipos'
 import { apartarSolas, cargarMetas, colorDe, type CasaVista, type MetaVista } from '../metasDatos'
 import { programarAvisos } from '../avisos'
 import { COLOR_EVENTO, cargarCalendario } from './Calendario'
 import { ponerFijosSolos } from './Presupuesto'
+
+// Arriba de todo: lo que le sobra en esta quincena, con la cuenta a la vista, y lo que sale de la próxima.
+function CajaQuincena({ q, deuda, alRepartir, alPagar }: { q: Quincena; deuda: DeudaPareja | null; alRepartir: () => void; alPagar: () => void }) {
+  const fila = (texto: string, monto: number, signo = '−') => (
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 14 }}>
+      <span className="suave">{texto}</span>
+      <span className="num" style={{ fontWeight: 600 }}>{signo}{colones(monto)}</span>
+    </div>
+  )
+  const dia = (f: Date) => `${f.getDate()} ${MESES_CORTOS[f.getMonth()].toLowerCase()}`
+  return (
+    <div className="caja" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <span className="peq suave" style={{ fontSize: 13, fontWeight: 600 }}>Quincena del {dia(q.fecha)} · {q.sobra < 0 ? 'le falta' : 'le sobra'}</span>
+          <span className="monto" style={{ fontSize: 30, color: q.sobra < 0 ? 'var(--debe)' : undefined }}>{colones(Math.abs(q.sobra))}</span>
+        </div>
+        <button className="btn verde" onClick={alRepartir}>Repartir</button>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, borderTop: '1px solid var(--linea2)', paddingTop: 8 }}>
+        {fila('Entró', q.entro, '')}
+        {q.gastado > 0 && fila('Ya gastado', q.gastado)}
+        {q.guardado > 0 && fila('Guardado para pagar', q.guardado)}
+        {q.dolares.colones > 0 && fila(`Dólares que faltan (${dinero(q.dolares.faltan, 'USD')})`, q.dolares.colones)}
+        {q.pareja > 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, background: 'var(--debe-fondo)', borderRadius: 12, padding: '6px 6px 6px 10px', marginTop: 2 }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--debe)' }}>Le debe a {deuda?.nombre ?? 'su pareja'}</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span className="num" style={{ fontWeight: 700, color: 'var(--debe)' }}>−{colones(q.pareja)}</span>
+              <button className="btn chico" style={{ background: 'var(--debe)', minHeight: 36 }} onClick={alPagar}>Pagar</button>
+            </span>
+          </div>
+        )}
+      </div>
+      {q.proxima && q.proxima.monto > 0 && <span className="peq suave">{dia(q.proxima.fecha)}: salen {colones(q.proxima.monto)} que se pagan con ese salario.</span>}
+    </div>
+  )
+}
 
 // "Mis metas" debajo de los sobres: la casa con la pareja primero y después las suyas.
 function FilaMetas({ casa, mias, alTocar }: { casa: CasaVista | null; mias: MetaVista[]; alTocar: () => void }) {
@@ -46,12 +85,14 @@ export function Sobres() {
   const carga = useCarga(async () => {
     await ponerFijosSolos(mes)
     // Las metas con "Apartar sola" ponen su parte cuando entra el salario.
-    await apartarSolas().catch(() => undefined)
-    const [renglones, arrastre, cal, metas] = await Promise.all([
+    await apartarSolas(yo.id).catch(() => undefined)
+    const [renglones, arrastre, cal, metas, deuda, tipoARi] = await Promise.all([
       listar<Renglon>('renglones', where('mes', '==', mes)),
       cargarArrastre(mes),
       cargarCalendario(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)),
       cargarMetas(yo.id),
+      deudaConPareja(yo.id).catch(() => null),
+      leerTipoARi().catch(() => null),
     ])
     const grupo = metas.casa?.grupo ?? null
     const casa = metas.casa?.total ?? 0
@@ -59,7 +100,7 @@ export function Sobres() {
     const venc = [...cal.pagos.map((p) => ({ ...p, tipo: p.nombre.startsWith('Pagar lo de') ? 'juntos' : 'pago' })), ...aPagos(cal.eventos).map((p) => ({ ...p }))]
       .filter((p) => p.dias >= 0 || p.tipo === 'pago')
       .sort((a, b) => a.fecha.getTime() - b.fecha.getTime())
-    return { renglones, arrastre, venc, grupo, casa, metas }
+    return { renglones, arrastre, venc, grupo, casa, metas, deuda, tipo: tipoARi?.venta || tipoARi?.compra || 0 }
   }, [mes])
 
   // Los avisos del celular se vuelven a programar cada vez que abre la app, con lo que falta pagar.
@@ -85,25 +126,13 @@ export function Sobres() {
     <div className="contenido" style={{ gap: 14 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <h1 className="ttl">{nombreMes(mes, false)}</h1>
-        {d && <span className="peq suave" style={{ fontSize: 13, fontWeight: 600, paddingBottom: 5 }}>Entró {colones(entro(d.renglones, d.arrastre.CRC))}</span>}
       </div>
       <MensajeError texto={carga.error} />
       {!d ? (
         <Cargando />
       ) : (
         <>
-          {(() => {
-            const libre = libreDelMes(d.renglones, d.arrastre.CRC)
-            return (
-              <div className="caja" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <span className="peq suave" style={{ fontSize: 13, fontWeight: 600 }}>{libre < 0 ? 'Le falta para los sobres' : 'Libre, sin sobre'}</span>
-                  <span className="monto" style={{ fontSize: 30, color: libre < 0 ? 'var(--debe)' : undefined }}>{colones(Math.abs(libre))}</span>
-                </div>
-                <button className="btn verde" onClick={() => ir({ p: 'repartir' })}>Repartir</button>
-              </div>
-            )
-          })()}
+          <CajaQuincena q={cuentaQuincena(d.renglones, d.arrastre, mes, new Date(), d.deuda?.debo ?? 0, d.tipo)} deuda={d.deuda} alRepartir={() => ir({ p: 'repartir' })} alPagar={() => ir({ p: 'juntos' })} />
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
             <SobreTarjeta nombre="Fijos" fondo="var(--s-fijos)" solapa="var(--s-fijos-solapa)" rs={d.renglones} tipo="fijo" alTocar={() => ir({ p: 'mes', mes, pestana: 'fijo' })} />
@@ -115,7 +144,7 @@ export function Sobres() {
                 <span style={{ fontSize: 14, fontWeight: 700 }}>Casa juntos</span>
                 <span className="monto" style={{ fontSize: 21 }}>{colones(d.casa)}</span>
                 <div className="barrita"><div style={{ width: `${d.metas.casa?.meta ? Math.min(100, (d.casa / d.metas.casa.meta) * 100) : 0}%` }} /></div>
-                <span className="peq" style={{ color: '#3D3830' }}>{d.grupo?.meta ? `de ${dinero(d.grupo.meta.monto, d.grupo.meta.moneda)}` : 'Ponga una meta'}</span>
+                <span className="peq" style={{ color: 'var(--tinta2)' }}>{d.grupo?.meta ? `de ${dinero(d.grupo.meta.monto, d.grupo.meta.moneda)}` : 'Ponga una meta'}</span>
               </div>
             </button>
           </div>
@@ -177,25 +206,23 @@ function aPagos(eventos: Evento[]) {
   })
 }
 
-// Lo que entró en colones este mes: entradas recibidas, lo cambiado y lo que pasó del mes anterior.
-function entro(rs: Renglon[], arrastre: number) {
-  const r = resumenMes(rs, 'CRC', arrastre)
-  return r.entradas + Math.max(0, r.cambio)
-}
 
 
 function SobreTarjeta({ nombre, fondo, solapa, rs, tipo, alTocar }: { nombre: string; fondo: string; solapa: string; rs: Renglon[]; tipo: Renglon['tipo']; alTocar: () => void }) {
   const lista = rs.filter((r) => r.tipo === tipo && (r.moneda ?? 'CRC') === 'CRC')
   const total = lista.reduce((s, r) => s + r.monto, 0)
-  const quedan = lista.reduce((s, r) => s + (r.monto - contado(r)), 0)
+  const gastado = lista.reduce((s, r) => s + contado(r), 0)
+  // Afuera se ve lo que ya se gastó. En Extras todo es gasto; en Fijos y Transporte, de cuánto.
+  const guardado = total - gastado
+  const pie = tipo === 'extra' ? (guardado > 0 ? `guardado ${colones(guardado)} para pagar` : lista.length ? 'todo pagado' : 'nada gastado') : `gastado de ${colones(total)}`
   return (
     <button className="sobre" style={{ background: fondo }} onClick={alTocar}>
       <div className="solapa" style={{ background: solapa }} />
       <div className="cuerpo">
         <span style={{ fontSize: 14, fontWeight: 700 }}>{nombre}</span>
-        <span className="monto" style={{ fontSize: 21 }}>{colones(quedan)}</span>
-        <div className="barrita"><div style={{ width: `${total ? Math.min(100, (quedan / total) * 100) : 0}%` }} /></div>
-        <span className="peq" style={{ color: '#3D3830' }}>quedan de {colones(total)}</span>
+        <span className="monto" style={{ fontSize: 21 }}>{colones(gastado)}</span>
+        <div className="barrita"><div style={{ width: `${total ? Math.min(100, (gastado / total) * 100) : 0}%` }} /></div>
+        <span className="peq" style={{ color: 'var(--tinta2)' }}>{pie}</span>
       </div>
     </button>
   )

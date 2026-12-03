@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { cambiar, cargarArrastre, guardarArrastreFijo, leerArrastreFijo, leerTipoARi, listar, misGrupos, where } from '../datos'
 import { Cargando, Check, MensajeError, PedirMonto, useCarga, useHacer, useSesion, type Pestana } from '../comun'
 import {
+  colones,
   colonesQueFaltan,
   contado,
   dinero,
@@ -43,7 +44,8 @@ export function Mes({ mesInicial, pestanaInicial }: { mesInicial?: string; pesta
       leerTipoARi(),
       leerArrastreFijo(),
     ])
-    return { fijo, renglones, arrastre, grupos: Object.fromEntries(grupos.map((g) => [g.id, g.nombre])), tipo: tipoARi?.compra || ultimoTipoDeCambio(cambios) }
+    const tipo = tipoARi?.compra || ultimoTipoDeCambio(cambios)
+    return { fijo, renglones, arrastre, grupos: Object.fromEntries(grupos.map((g) => [g.id, g.nombre])), tipo, venta: tipoARi?.venta || tipo || 0 }
   }, [mes])
   const hacer = useHacer(setError, carga.recargar)
   const d = carga.datos
@@ -64,7 +66,7 @@ export function Mes({ mesInicial, pestanaInicial }: { mesInicial?: string; pesta
         <Cargando />
       ) : (
         <>
-          <Resumen renglones={d.renglones} arrastre={d.arrastre} />
+          <Resumen renglones={d.renglones} arrastre={d.arrastre} venta={d.venta} />
 
           <div className="pestanas" role="tablist">
             {PESTANAS.map((p) => (
@@ -74,7 +76,7 @@ export function Mes({ mesInicial, pestanaInicial }: { mesInicial?: string; pesta
             ))}
           </div>
 
-          {pestana === 'fijo' && <Fijos renglones={d.renglones.filter((r) => r.tipo === 'fijo')} mes={mes} editar={editar} marcar={marcar} />}
+          {pestana === 'fijo' && <PorFecha renglones={d.renglones.filter((r) => r.tipo === 'fijo')} mes={mes} editar={editar} marcar={marcar} vacio="Sin gastos fijos este mes." />}
 
           {pestana === 'transporte' && (
             <div className="card">
@@ -87,8 +89,10 @@ export function Mes({ mesInicial, pestanaInicial }: { mesInicial?: string; pesta
               {[...agruparPorGrupo(d.renglones.filter((r) => r.tipo === 'extra' && r.grupo_id)).entries()].map(([gid, lista]) => (
                 <LineaGrupo key={gid} nombre={d.grupos[gid] ?? 'Grupo'} lista={lista} hecho="Pagado" hacer={hacer} mes={mes} />
               ))}
-              <Lista renglones={d.renglones.filter((r) => r.tipo === 'extra' && !r.grupo_id)} editar={editar} marcar={marcar} vacio="Sin gastos extras este mes." />
             </div>
+          )}
+          {pestana === 'extra' && (
+            <PorFecha renglones={d.renglones.filter((r) => r.tipo === 'extra' && !r.grupo_id)} mes={mes} editar={editar} marcar={marcar} vacio="Sin gastos extras este mes." />
           )}
 
           {pestana === 'entrada' && (
@@ -160,17 +164,31 @@ function agruparPorGrupo(rs: Renglon[]) {
   return m
 }
 
-function Resumen({ renglones, arrastre }: { renglones: Renglon[]; arrastre: Record<Moneda, number> }) {
+// Si gastó dólares que no tenía, se pagan con colones al tipo de cambio: los dólares quedan en 0
+// y esos colones salen de lo que sobra en colones.
+function Resumen({ renglones, arrastre, venta }: { renglones: Renglon[]; arrastre: Record<Moneda, number>; venta: number }) {
   const hayDolares = renglones.some((r) => r.moneda === 'USD') || arrastre.USD !== 0
+  const usd = resumenMes(renglones, 'USD', arrastre.USD)
+  const faltanUSD = venta > 0 && usd.sobrante < 0 ? -usd.sobrante : 0
+  const enColones = Math.round(faltanUSD * venta)
   return (
     <div className="card">
       {(hayDolares ? (['CRC', 'USD'] as Moneda[]) : (['CRC'] as Moneda[])).map((m, i) => {
         const r = resumenMes(renglones, m, arrastre[m])
+        const gasto = r.gasto - Math.min(r.cambio, 0) + (m === 'CRC' ? enColones : 0)
+        const sobra = m === 'CRC' ? r.sobrante - enColones : faltanUSD ? 0 : r.sobrante
         return (
-          <div key={m} className="resumen-mes num" style={i ? { borderTop: '1px solid var(--linea2)' } : undefined}>
-            <div><span>Entró{hayDolares ? (m === 'CRC' ? ' ₡' : ' $') : ''}</span><span>{dinero(r.entradas + Math.max(r.cambio, 0), m)}</span></div>
-            <div><span>Gastado</span><span>{dinero(r.gasto - Math.min(r.cambio, 0), m)}</span></div>
-            <div><span>Sobra</span><span style={{ color: r.sobrante < 0 ? 'var(--debe)' : 'var(--verde)' }}>{dinero(r.sobrante, m)}</span></div>
+          <div key={m}>
+            <div className="resumen-mes num" style={i ? { borderTop: '1px solid var(--linea2)' } : undefined}>
+              <div><span>Entró{hayDolares ? (m === 'CRC' ? ' ₡' : ' $') : ''}</span><span>{dinero(r.entradas + Math.max(r.cambio, 0), m)}</span></div>
+              <div><span>Gastado</span><span>{dinero(gasto, m)}</span></div>
+              <div><span>Sobra</span><span style={{ color: sobra < 0 ? 'var(--debe)' : 'var(--verde)' }}>{dinero(sobra, m)}</span></div>
+            </div>
+            {m === 'USD' && faltanUSD > 0 && (
+              <span className="peq suave" style={{ display: 'block', textAlign: 'center', padding: '0 12px 10px' }}>
+                {dinero(faltanUSD, 'USD')} se pagan con colones: {colones(enColones)} (a ₡{venta}) ya restados arriba.
+              </span>
+            )}
           </div>
         )
       })}
@@ -205,8 +223,8 @@ function Lista({ renglones, editar, marcar, vacio }: { renglones: Renglon[]; edi
   )
 }
 
-// Fijos agrupados por el día en que se pagan (ya movido al viernes si cae en fin de semana).
-function Fijos({ renglones, mes, editar, marcar }: { renglones: Renglon[]; mes: string; editar: (r: Renglon) => void; marcar: (r: Renglon) => void }) {
+// Fijos y extras agrupados por el día en que se pagan (ya movido al viernes si cae en fin de semana).
+function PorFecha({ renglones, mes, editar, marcar, vacio }: { renglones: Renglon[]; mes: string; editar: (r: Renglon) => void; marcar: (r: Renglon) => void; vacio: string }) {
   const grupos = new Map<string, { fecha: Date | null; lista: Renglon[] }>()
   for (const r of renglones) {
     const fecha = r.dia_vence ? fechaQuincena(mes, r.dia_vence) : null
@@ -214,7 +232,7 @@ function Fijos({ renglones, mes, editar, marcar }: { renglones: Renglon[]; mes: 
     grupos.set(k, { fecha, lista: [...(grupos.get(k)?.lista ?? []), r] })
   }
   const orden = [...grupos.values()].sort((a, b) => (a.fecha?.getTime() ?? Infinity) - (b.fecha?.getTime() ?? Infinity))
-  if (orden.length === 0) return <div className="card vacio">Sin gastos fijos este mes.</div>
+  if (orden.length === 0) return <div className="card vacio">{vacio}</div>
   return (
     <div className="card" style={{ overflow: 'hidden' }}>
       {orden.map(({ fecha, lista }, i) => {

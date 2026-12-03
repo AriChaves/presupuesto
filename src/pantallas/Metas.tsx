@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { agregar, agregarAporte, cargarArrastre, guardarMeta, listar, where } from '../datos'
+import { agregar, agregarAporte, guardarMeta } from '../datos'
 import { BotonBorrar, Cargando, Icono, MensajeError, PedirMonto, leerMonto, useCarga, useHacer, useSesion, type Vista } from '../comun'
-import { colones, libreDelMes, mesPresupuesto, nombreMes } from '../dinero'
+import { colones, nombreMes } from '../dinero'
 import { fechaEn, fechaQueAlcanza, porQuincena, quincenaDe, quincenasHasta, repartir, type EstadoMeta } from '../metas'
 import { COLORES_META, borrarMeta, borrarMov, cambiarMeta, cargarMetas, colorDe, crearMeta, moverMeta, ponerEnCasa, type CasaVista, type MetaVista } from '../metasDatos'
-import type { Renglon } from '../tipos'
+import { cargarQuincena } from '../quincena'
 
 // Metas de ahorro (diseno/metas.dc.html): las suyas son privadas; "Con Fabi" es la casa del grupo.
 
@@ -26,7 +26,7 @@ function Encabezado({ titulo, volver, extra }: { titulo: string; volver: Vista; 
 
 function Etiqueta({ estado }: { estado: EstadoMeta }) {
   const mal = estado === 'Atrasada' || estado === 'En pausa'
-  return <span style={{ background: '#fff', color: mal ? '#A3341C' : '#1F5C3E', borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>{estado}</span>
+  return <span style={{ background: 'var(--chip)', color: mal ? 'var(--debe)' : 'var(--a-favor)', borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>{estado}</span>
 }
 
 const ritmoDe = (v: MetaVista) => `${v.meta.fecha ? mesCorto(v.meta.fecha) : 'Sin fecha'} · ${v.porQuincena ? `${colones(v.porQuincena)} por quincena` : 'sin monto por quincena'}`
@@ -69,9 +69,9 @@ export function MisMetas() {
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{v.meta.nombre}</span>
                 <Etiqueta estado={v.estado} />
               </span>
-              <span><span className="monto" style={{ fontSize: 21 }}>{colones(v.lleva)}</span> <span className="peq" style={{ color: '#3D3830' }}>/ {colones(v.meta.monto)}</span></span>
+              <span><span className="monto" style={{ fontSize: 21 }}>{colones(v.lleva)}</span> <span className="peq" style={{ color: 'var(--tinta2)' }}>/ {colones(v.meta.monto)}</span></span>
               <div className="barrita"><div style={{ width: `${Math.min(100, (v.lleva / v.meta.monto) * 100)}%` }} /></div>
-              <span className="peq" style={{ color: '#3D3830' }}>{ritmoDe(v)}</span>
+              <span className="peq" style={{ color: 'var(--tinta2)' }}>{ritmoDe(v)}</span>
             </div>
           </button>
         )
@@ -92,14 +92,14 @@ function CasaTarjeta({ casa, alTocar }: { casa: CasaVista; alTocar: () => void }
       <div className="cuerpo" style={{ gap: 6, padding: '2px 16px 14px' }}>
         <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>{m?.nombre || 'Para irnos juntos'}</span>
-          {casa.meta > 0 && <span style={{ background: '#fff', borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 700 }}>{Math.floor((casa.total / casa.meta) * 100)}%</span>}
+          {casa.meta > 0 && <span style={{ background: 'var(--chip)', borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 700 }}>{Math.floor((casa.total / casa.meta) * 100)}%</span>}
         </span>
-        <span><span className="monto" style={{ fontSize: 21 }}>{colones(casa.total)}</span> {m && <span className="peq" style={{ color: '#3D3830' }}>de {colones(casa.meta)}</span>}</span>
-        <div style={{ height: 10, borderRadius: 5, background: 'rgba(30,27,24,.14)', overflow: 'hidden', display: 'flex' }}>
+        <span><span className="monto" style={{ fontSize: 21 }}>{colones(casa.total)}</span> {m && <span className="peq" style={{ color: 'var(--tinta2)' }}>de {colones(casa.meta)}</span>}</span>
+        <div style={{ height: 10, borderRadius: 5, background: 'var(--pista)', overflow: 'hidden', display: 'flex' }}>
           <div style={{ width: ancho(casa.deYo), background: 'var(--tinta)' }} />
           <div style={{ width: ancho(casa.deOtro), background: 'var(--fabi)' }} />
         </div>
-        <span className="peq" style={{ color: '#2E3266', fontWeight: 600 }}>
+        <span className="peq" style={{ color: 'var(--usd-txt)', fontWeight: 600 }}>
           Usted {colones(casa.deYo)} · {casa.nombreOtro} {colones(casa.deOtro)}{m ? ` · para ${nombreMes(m.fecha).toLowerCase()}` : ' · toque para poner la meta'}
         </span>
       </div>
@@ -135,7 +135,7 @@ export function UnaMeta({ id }: { id: string }) {
         <div className="cuerpo" style={{ padding: '2px 18px 18px', gap: 8 }}>
           <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
             <span className="monto" style={{ fontSize: 34, lineHeight: 1 }}>{colones(v.lleva)}</span>
-            <span className="peq" style={{ color: '#3D3830' }}>de {colones(v.meta.monto)}</span>
+            <span className="peq" style={{ color: 'var(--tinta2)' }}>de {colones(v.meta.monto)}</span>
             <span style={{ marginLeft: 'auto', fontWeight: 700 }}>{pct}%</span>
           </span>
           <div className="barrita" style={{ height: 10 }}><div style={{ height: 10, width: `${Math.min(100, pct)}%` }} /></div>
@@ -230,10 +230,9 @@ export function UnaMeta({ id }: { id: string }) {
 }
 
 // Lo libre del mes ahora (lo mismo que dice "Libre, sin sobre" en Sobres).
-async function cargarLibre(): Promise<number> {
-  const mes = mesPresupuesto(new Date())
-  const [rs, arrastre] = await Promise.all([listar<Renglon>('renglones', where('mes', '==', mes)), cargarArrastre(mes)])
-  return libreDelMes(rs, arrastre.CRC)
+// Lo que le sobra en esta quincena (lo mismo que dice arriba en Sobres, ya con lo que debe a la pareja).
+async function cargarLibre(yo: string): Promise<number> {
+  return (await cargarQuincena(yo)).sobra
 }
 
 // ───────────── 3 · Nueva meta ─────────────
@@ -248,7 +247,7 @@ export function NuevaMeta() {
   const [ya, setYa] = useState('')
   const [plazo, setPlazo] = useState(6)
   const [deQuien, setDeQuien] = useState<'mia' | 'juntos'>('mia')
-  const carga = useCarga(async () => ({ libre: await cargarLibre(), metas: await cargarMetas(yo.id) }), [])
+  const carga = useCarga(async () => ({ libre: await cargarLibre(yo.id), metas: await cargarMetas(yo.id) }), [])
   const hacer = useHacer(setError, () => undefined)
   const d = carga.datos
   const hoy = new Date()
@@ -278,7 +277,7 @@ export function NuevaMeta() {
     })
   }
 
-  const chip = (on: boolean) => ({ minHeight: 44, borderRadius: 999, padding: '0 14px', fontWeight: 700, border: on ? '2px solid var(--tinta)' : '2px solid var(--linea2)', background: on ? 'var(--tinta)' : '#fff', color: on ? '#fff' : 'var(--tinta)', font: 'inherit', cursor: 'pointer' })
+  const chip = (on: boolean) => ({ minHeight: 44, borderRadius: 999, padding: '0 14px', fontWeight: 700, border: on ? '2px solid var(--tinta)' : '2px solid var(--linea2)', background: on ? 'var(--tinta)' : 'var(--blanco)', color: on ? 'var(--en-tinta)' : 'var(--tinta)', font: 'inherit', cursor: 'pointer' })
 
   return (
     <div className="contenido" style={{ gap: 14 }}>
@@ -340,7 +339,7 @@ export function Repartir() {
   const [error, setError] = useState<string | null>(null)
   const [montos, setMontos] = useState<Record<string, number> | null>(null)
   const carga = useCarga(async () => {
-    const [libre, metas] = await Promise.all([cargarLibre(), cargarMetas(yo.id)])
+    const [libre, metas] = await Promise.all([cargarLibre(yo.id), cargarMetas(yo.id)])
     return { libre, metas }
   }, [])
   const hacer = useHacer(setError, () => undefined)
@@ -384,7 +383,7 @@ export function Repartir() {
       <Encabezado titulo="Repartir" volver={{ p: 'inicio' }} />
       <MensajeError texto={error ?? carga.error} />
       <div className="caja" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <span className="peq suave" style={{ fontWeight: 600 }}>Libre, sin sobre</span>
+        <span className="peq suave" style={{ fontWeight: 600 }}>Le sobra esta quincena</span>
         <span className="monto" style={{ fontSize: 28 }}>{colones(libre)}</span>
         <span className="peq suave">¿Cuánto aparta para sus metas?</span>
       </div>
@@ -396,19 +395,19 @@ export function Repartir() {
         <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 8, background: f.bg, borderRadius: 16, padding: '10px 12px' }}>
           <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
             <span style={{ fontWeight: 700 }}>{f.n}</span>
-            <span className="peq" style={{ color: '#3D3830' }}>{(m[f.id] ?? 0) > 0 ? f.sub : 'En pausa'}</span>
+            <span className="peq" style={{ color: 'var(--tinta2)' }}>{(m[f.id] ?? 0) > 0 ? f.sub : 'En pausa'}</span>
           </span>
-          <button className="btn chico borde" aria-label={`Menos en ${f.n}`} style={{ minWidth: 44, background: '#fff' }} onClick={() => poner(f.id, (m[f.id] ?? 0) - 1000)}>−</button>
+          <button className="btn chico borde" aria-label={`Menos en ${f.n}`} style={{ minWidth: 44, background: 'var(--chip)' }} onClick={() => poner(f.id, (m[f.id] ?? 0) - 1000)}>−</button>
           <input
             key={`${f.id}-${m[f.id] ?? 0}`}
             className="inp chico num"
-            style={{ width: 96, textAlign: 'right', background: '#fff' }}
+            style={{ width: 96, textAlign: 'right', background: 'var(--chip)' }}
             inputMode="decimal"
             defaultValue={String(m[f.id] ?? 0)}
             aria-label={`Cuánto a ${f.n}`}
             onBlur={(e) => poner(f.id, leerMonto(e.target.value))}
           />
-          <button className="btn chico borde" aria-label={`Más en ${f.n}`} style={{ minWidth: 44, background: '#fff' }} disabled={queda <= 0} onClick={() => poner(f.id, (m[f.id] ?? 0) + 1000)}>+</button>
+          <button className="btn chico borde" aria-label={`Más en ${f.n}`} style={{ minWidth: 44, background: 'var(--chip)' }} disabled={queda <= 0} onClick={() => poner(f.id, (m[f.id] ?? 0) + 1000)}>+</button>
         </div>
       ))}
 

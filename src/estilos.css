@@ -34,9 +34,51 @@
   --crc-txt: #1E1B18;
   --crc-sub: #5E5850;
   --letra-titulo: 'Space Grotesk', system-ui, sans-serif;
+  /* Para el modo oscuro: texto sobre --tinta, etiquetas, texto de segundo nivel, barras, naranja. */
+  --en-tinta: #FFFFFF; --en-tinta-suave: #CFCAC2;
+  --tinta2: #3D3830; --chip: #FFFFFF; --pista: rgba(30,27,24,.14); --naranja: #A86418;
+  --s-libre-solapa: #E6DFD4;
+  color-scheme: light;
+}
+
+/* Modo oscuro: el que eligió en Más, o el del celular si eligió "Según el celular". */
+:root[data-modo="oscuro"] {
+  --en-tinta: #171513; --en-tinta-suave: #5E5850;
+  --tinta2: #D8D2C8; --chip: #2E2A26; --pista: rgba(255,255,255,.16); --naranja: #F0AE62;
+  --fondo: #141210; --tinta: #F3EFE9; --suave: #B3ABA0; --linea: #34302B; --linea2: #2A2622; --campo: #23201C;
+  --verde: #F3EFE9; --verde-claro: #2A2622;
+  --debe: #FF8F75; --debe-fondo: #3D211A; --a-favor: #7BD8A8; --a-favor-fondo: #17291F;
+  --azul: #A3ACFF; --azul-claro: #232744; --blanco: #1E1B18; --fabi: #8F98F5;
+  --s-fijos: #4A3620; --s-fijos-solapa: #5C4329;
+  --s-transporte: #1E3A2E; --s-transporte-solapa: #274A3B;
+  --s-extras: #4A2531; --s-extras-solapa: #5C2E3D;
+  --s-casa: #272D55; --s-casa-solapa: #313968;
+  --s-libre: #27231F; --s-libre-solapa: #322D28;
+  --usd: #272D55; --usd-txt: #CDD2FF; --usd-sub: #A3ACFF;
+  --crc: #4A3620; --crc-txt: #F3EFE9; --crc-sub: #D8CBB8;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-modo="claro"]):not([data-modo="oscuro"]) {
+  --en-tinta: #171513; --en-tinta-suave: #5E5850;
+  --tinta2: #D8D2C8; --chip: #2E2A26; --pista: rgba(255,255,255,.16); --naranja: #F0AE62;
+  --fondo: #141210; --tinta: #F3EFE9; --suave: #B3ABA0; --linea: #34302B; --linea2: #2A2622; --campo: #23201C;
+  --verde: #F3EFE9; --verde-claro: #2A2622;
+  --debe: #FF8F75; --debe-fondo: #3D211A; --a-favor: #7BD8A8; --a-favor-fondo: #17291F;
+  --azul: #A3ACFF; --azul-claro: #232744; --blanco: #1E1B18; --fabi: #8F98F5;
+  --s-fijos: #4A3620; --s-fijos-solapa: #5C4329;
+  --s-transporte: #1E3A2E; --s-transporte-solapa: #274A3B;
+  --s-extras: #4A2531; --s-extras-solapa: #5C2E3D;
+  --s-casa: #272D55; --s-casa-solapa: #313968;
+  --s-libre: #27231F; --s-libre-solapa: #322D28;
+  --usd: #272D55; --usd-txt: #CDD2FF; --usd-sub: #A3ACFF;
+  --crc: #4A3620; --crc-txt: #F3EFE9; --crc-sub: #D8CBB8;
+  color-scheme: dark;
+  }
 }
 
 * { box-sizing: border-box; }
+button, input, select, textarea { color: var(--tinta); }
 html, body { margin: 0; background: var(--fondo); color: var(--tinta); font-family: 'Inter', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
 button, input, select { font: inherit; color: inherit; }
 a { color: var(--verde); }
@@ -66,10 +108,10 @@ a { color: var(--verde); }
 .fila .crece > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .vacio { padding: 16px; text-align: center; color: var(--suave); font-size: 14px; }
 
-.hero { background: var(--verde); color: #fff; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+.hero { background: var(--verde); color: var(--en-tinta); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
 .hero .grande { font-size: 34px; font-weight: 700; }
 .barra { height: 6px; border-radius: 3px; background: rgba(255,255,255,.25); overflow: hidden; }
-.barra > div { height: 100%; background: #fff; }
+.barra > div { height: 100%; background: var(--en-tinta); }
 
 .resumen3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 14px 4px; }
 .resumen3 > div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -81,7 +123,7 @@ a { color: var(--verde); }
 .av.verde { background: var(--verde-claro); color: var(--verde); }
 .av.cuadro { border-radius: 10px; }
 
-.btn { min-height: 48px; border-radius: 999px; border: none; background: var(--tinta); color: #fff; font-size: 15px; font-weight: 500; padding: 0 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn { min-height: 48px; border-radius: 999px; border: none; background: var(--tinta); color: var(--en-tinta); font-size: 15px; font-weight: 500; padding: 0 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .btn.verde { background: var(--verde); }
 .btn.borde { background: var(--blanco); color: var(--tinta); border: 1px solid var(--linea); }
 .btn.chico { min-height: 36px; font-size: 13px; padding: 0 12px; border-radius: 10px; }
@@ -143,37 +185,37 @@ h1, h2, .titulo, .num-grande { font-family: var(--letra-titulo); }
 .h { font: 700 16px var(--letra-titulo); margin: 0; }
 .monto { font-family: var(--letra-titulo); font-weight: 700; font-variant-numeric: tabular-nums; }
 .btn { font-weight: 700; }
-.btn.verde { background: var(--tinta); color: #fff; }
+.btn.verde { background: var(--tinta); color: var(--en-tinta); }
 
 /* Sobre: tarjeta con solapa (triángulo) arriba. */
 .sobre { border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; border: none; text-align: left; padding: 0; cursor: pointer; font: inherit; color: var(--tinta); }
 .sobre .solapa { height: 26px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .sobre .cuerpo { padding: 0 14px 12px; display: flex; flex-direction: column; gap: 3px; }
-.barrita { height: 6px; border-radius: 3px; background: rgba(30,27,24,.14); overflow: hidden; margin-top: 4px; }
+.barrita { height: 6px; border-radius: 3px; background: var(--pista); overflow: hidden; margin-top: 4px; }
 .barrita > div { height: 6px; background: var(--tinta); }
 .caja { border: 2px solid var(--tinta); border-radius: 20px; padding: 12px 16px; }
-.suave-caja { border: 2px solid var(--linea); border-radius: 18px; padding: 12px 14px; }
+.suave-caja { background: transparent; border: 2px solid var(--linea); border-radius: 18px; padding: 12px 14px; }
 
 /* Barra de abajo: píldora negra flotante. */
 .barra-abajo { position: fixed; left: 0; right: 0; bottom: calc(16px + var(--abajo)); z-index: 20; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
 .barra-abajo nav { pointer-events: auto; width: 100%; max-width: 488px; height: 62px; border-radius: 31px; background: var(--tinta); display: flex; align-items: center; justify-content: space-between; padding: 0 7px; }
-.barra-abajo .tab2 { height: 48px; padding: 0 11px; border-radius: 24px; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; background: none; border: none; cursor: pointer; }
-.barra-abajo .tab2.on { background: #fff; color: var(--tinta); }
+.barra-abajo .tab2 { height: 48px; padding: 0 11px; border-radius: 24px; color: var(--en-tinta); font-size: 12px; font-weight: 700; display: flex; align-items: center; background: none; border: none; cursor: pointer; }
+.barra-abajo .tab2.on { background: var(--fondo); color: var(--tinta); }
 .barra-abajo .mas-nota { width: 48px; height: 48px; border-radius: 24px; background: var(--s-fijos-solapa); color: var(--tinta); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 600; border: none; cursor: pointer; }
 
 /* Nota rápida fija arriba del menú. */
 .nota-fija { position: fixed; left: 0; right: 0; bottom: calc(90px + var(--abajo)); z-index: 19; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
 .nota-fija form { pointer-events: auto; width: 100%; max-width: 488px; height: 52px; border-radius: 26px; background: var(--campo); display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; }
 .nota-fija input { flex: 1; min-width: 0; border: none; background: transparent; font: 600 15px Inter, sans-serif; color: var(--tinta); outline: none; }
-.boton-redondo { width: 40px; height: 40px; border-radius: 20px; border: none; background: var(--tinta); color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+.boton-redondo { width: 40px; height: 40px; border-radius: 20px; border: none; background: var(--tinta); color: var(--en-tinta); font-size: 18px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
 
 /* Chat de notas. */
-.burbuja-yo { align-self: flex-end; background: var(--tinta); color: #fff; border-radius: 18px 18px 4px 18px; padding: 10px 14px; font-size: 15px; font-weight: 600; max-width: 78%; overflow-wrap: anywhere; }
-.burbuja-otro { align-self: flex-start; background: var(--fabi); color: #fff; border-radius: 18px 18px 18px 4px; padding: 10px 14px; font-size: 15px; font-weight: 600; max-width: 78%; overflow-wrap: anywhere; }
-.burbuja-ok { align-self: flex-start; background: var(--campo); border-radius: 14px; padding: 8px 12px; font-size: 13px; font-weight: 600; color: #3D3830; max-width: 86%; }
+.burbuja-yo { align-self: flex-end; background: var(--tinta); color: var(--en-tinta); border-radius: 18px 18px 4px 18px; padding: 10px 14px; font-size: 15px; font-weight: 600; max-width: 78%; overflow-wrap: anywhere; }
+.burbuja-otro { align-self: flex-start; background: var(--fabi); color: var(--en-tinta); border-radius: 18px 18px 18px 4px; padding: 10px 14px; font-size: 15px; font-weight: 600; max-width: 78%; overflow-wrap: anywhere; }
+.burbuja-ok { align-self: flex-start; background: var(--campo); border-radius: 14px; padding: 8px 12px; font-size: 13px; font-weight: 600; color: var(--tinta2); max-width: 86%; }
 .atajo { font-size: 13px; font-weight: 700; background: var(--campo); padding: 8px 12px; border-radius: 16px; border: none; cursor: pointer; color: var(--tinta); }
 .capa { position: fixed; inset: 0; z-index: 30; background: rgba(30,27,24,.35); display: flex; align-items: flex-end; justify-content: center; }
 .hoja { width: 100%; max-width: 520px; max-height: 92dvh; overflow-y: auto; background: var(--fondo); border-radius: 24px 24px 0 0; padding: 20px 16px calc(16px + var(--abajo)); display: flex; flex-direction: column; gap: 12px; }
 .mas-txt { color: var(--a-favor); }
 .menos-txt { color: var(--debe); }
-.etiqueta { font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 7px; background: var(--campo); color: #3D3830; }
+.etiqueta { font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 7px; background: var(--campo); color: var(--tinta2); }

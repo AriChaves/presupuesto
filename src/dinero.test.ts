@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { faltaDe, colones, colonesQueFaltan, convertir, dinero, totalAhorros, fechaQuincena, textoFecha, dividir, dolaresParaCambiar, ultimoTipoDeCambio, liquidar, mesPresupuesto, moverMes, nombreMes, proximosPagos, resumenMes, saldosNetos, sobranteArrastrado, sumarPorMoneda, textoMonedas } from './dinero'
+import { cuentaQuincena, faltaDe, colones, colonesQueFaltan, convertir, dinero, totalAhorros, fechaQuincena, textoFecha, dividir, dolaresParaCambiar, ultimoTipoDeCambio, liquidar, mesPresupuesto, moverMes, nombreMes, proximosPagos, resumenMes, saldosNetos, sobranteArrastrado, sumarPorMoneda, textoMonedas } from './dinero'
 
 describe('colones', () => {
   it('formatea con separador de miles', () => {
@@ -128,6 +128,34 @@ describe('sobrante que pasa al mes siguiente', () => {
   it('si diciembre queda en negativo, a enero no pasa nada', () => {
     expect(sobranteArrastrado(datos, '2026-11', '2027-01')).toBe(0)
   })
+  it('cuenta la quincena: lo marcado es gastado, lo demás guardado, y lo del 15 va a la próxima', () => {
+    const rs = [
+      { mes: '2026-12', tipo: 'entrada', monto: 350000, hecho: true },
+      { mes: '2026-12', tipo: 'entrada', monto: 5000, hecho: true },
+      { mes: '2026-12', tipo: 'fijo', monto: 35975, hecho: true, dia_vence: 30 },
+      { mes: '2026-12', tipo: 'fijo', monto: 162000, hecho: false, dia_vence: 15 },
+      { mes: '2026-12', tipo: 'fijo', monto: 5, hecho: true, dia_vence: 30, moneda: 'USD' as const },
+      { mes: '2026-12', tipo: 'extra', monto: 29884, hecho: true },
+      { mes: '2026-12', tipo: 'extra', monto: 134780, hecho: false },
+      { mes: '2026-12', tipo: 'extra', monto: 13030, hecho: false, dia_vence: 15 },
+      // Semana 1: 1 al 4 dic, ya pagada. Semana 3: 14 al 17 dic, un día antes del 15 y tres después.
+      { mes: '2026-12', tipo: 'transporte', monto: 10000, hecho: true, orden: 1 },
+      { mes: '2026-12', tipo: 'transporte', monto: 10000, hecho: false, orden: 3 },
+    ]
+    const q = cuentaQuincena(rs, { CRC: 6280, USD: 0 }, '2026-12', new Date(2026, 11, 3), 35505, 460)
+    expect(q.numero).toBe(1)
+    expect(q.entro).toBe(361280)
+    expect(q.gastado).toBe(35975 + 29884 + 10000)
+    expect(q.guardado).toBe(134780 + 2500)
+    expect(q.dolares).toEqual({ faltan: 5, colones: 2300 })
+    expect(q.proxima?.monto).toBe(162000 + 13030 + 7500)
+    expect(q.sobra).toBe(361280 - 75859 - 137280 - 2300 - 35505)
+    // Desde el 15 ya cuenta todo el mes.
+    const q2 = cuentaQuincena(rs, { CRC: 6280, USD: 0 }, '2026-12', new Date(2026, 11, 15), 0, 460)
+    expect(q2.numero).toBe(2)
+    expect(q2.guardado).toBe(162000 + 134780 + 13030 + 10000)
+  })
+
   it('lo que escribe a mano manda, y los meses siguientes cuentan desde ahí', () => {
     const d2 = [r('2026-11', 'entrada', 100000), r('2026-12', 'entrada', 50000), r('2026-12', 'fijo', 20000)]
     expect(sobranteArrastrado(d2, '2026-11', '2026-12', 'CRC', { '2026-12': 70000 })).toBe(70000)

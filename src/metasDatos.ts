@@ -1,18 +1,19 @@
 // Metas de ahorro en Firebase: las suyas (usuarios/{uid}/metas, privadas) y la de la casa con la
 // pareja (Grupo.meta + aportes del grupo, que ya existían). Poner plata deja un renglón en el mes
 // para que se descuente de lo libre; sacar plata la devuelve como entrada.
-import { agregar, agregarAporte, borrar, cambiar, cargarArrastre, leerTipoARi, listar, listarAportes, misGrupos, where } from './datos'
-import { libreDelMes, mesPresupuesto } from './dinero'
+import { agregar, agregarAporte, borrar, cambiar, leerTipoARi, listar, listarAportes, misGrupos } from './datos'
+import { mesPresupuesto } from './dinero'
+import { cargarQuincena } from './quincena'
 import { estadoMeta, lleva, porQuincena, quincenaDe, type EstadoMeta } from './metas'
-import type { Grupo, MetaMia, MovMeta, Renglon } from './tipos'
+import type { Grupo, MetaMia, MovMeta } from './tipos'
 
 // Colores de las alcancías: fondo y solapa.
 export const COLORES_META: Record<string, { n: string; bg: string; fl: string }> = {
-  durazno: { n: 'Durazno', bg: '#FFE3BF', fl: '#FFD59E' },
-  menta: { n: 'Menta', bg: '#CDEBDD', fl: '#B3DFCB' },
-  rosado: { n: 'Rosado', bg: '#FFD6DD', fl: '#F9BFCA' },
-  lila: { n: 'Lila', bg: '#D9E0FF', fl: '#C3CDFF' },
-  arena: { n: 'Arena', bg: '#F1EEE9', fl: '#E6DFD4' },
+  durazno: { n: 'Durazno', bg: 'var(--s-fijos)', fl: 'var(--s-fijos-solapa)' },
+  menta: { n: 'Menta', bg: 'var(--s-transporte)', fl: 'var(--s-transporte-solapa)' },
+  rosado: { n: 'Rosado', bg: 'var(--s-extras)', fl: 'var(--s-extras-solapa)' },
+  lila: { n: 'Lila', bg: 'var(--s-casa)', fl: 'var(--s-casa-solapa)' },
+  arena: { n: 'Arena', bg: 'var(--s-libre)', fl: 'var(--s-libre-solapa)' },
 }
 export const colorDe = (c: string) => COLORES_META[c] ?? COLORES_META.durazno
 
@@ -83,14 +84,13 @@ export async function borrarMeta(v: MetaVista) {
 
 // "Apartar sola cada quincena": la primera vez que abre la app en una quincena nueva, pone en cada
 // meta lo que le toca, mientras haya libre. Cada meta se marca con la quincena para no repetir.
-export async function apartarSolas(): Promise<number> {
+export async function apartarSolas(yo: string): Promise<number> {
   const hoy = new Date()
   const q = quincenaDe(hoy)
   const metas = (await listar<MetaMia>('metas')).filter((m) => m.auto && m.ultimaAuto !== q)
   if (!metas.length) return 0
-  const mes = mesPresupuesto(hoy)
-  const [rs, arrastre, movs] = await Promise.all([listar<Renglon>('renglones', where('mes', '==', mes)), cargarArrastre(mes), listar<MovMeta>('movsMeta')])
-  let libre = libreDelMes(rs, arrastre.CRC)
+  const [quincena, movs] = await Promise.all([cargarQuincena(yo), listar<MovMeta>('movsMeta')])
+  let libre = quincena.sobra
   let puestas = 0
   for (const m of metas.sort((a, b) => a.creadaEn - b.creadaEn)) {
     const pq = porQuincena(m, lleva(movs.filter((x) => x.meta_id === m.id)), hoy)

@@ -1,3 +1,4 @@
+import { partirSemana, type EstadoDia, type PorDia } from './pases'
 // Cálculos de plata: formato, división de gastos, saldos y próximos pagos.
 
 export type Division = 'mitad' | 'partes' | 'solo'
@@ -143,7 +144,7 @@ export function proximosPagos(items: Vencimiento[], hoy: Date): ProximoPago[] {
     .sort((a, b) => a.dias - b.dias)
 }
 
-export type RenglonMes = { mes: string; tipo: string; monto: number; hecho: boolean; moneda?: Moneda; abonado?: number }
+export type RenglonMes = { mes: string; tipo: string; monto: number; hecho: boolean; moneda?: Moneda; abonado?: number; dia_vence?: number | null }
 
 // Cuánto de un renglón cuenta ya: todo si está marcado; si es un gasto con abonos, lo abonado.
 export function contado(r: RenglonMes): number {
@@ -177,6 +178,72 @@ export function libreDelMes(rs: RenglonMes[], arrastreCRC = 0): number {
   const r = resumenMes(rs, 'CRC', arrastreCRC)
   const plan = (tipo: string) => rs.filter((x) => x.tipo === tipo && (x.moneda ?? 'CRC') === 'CRC').reduce((s, x) => s + x.monto, 0)
   return r.entradas + Math.max(0, r.cambio) - plan('fijo') - plan('transporte') - plan('extra')
+}
+
+// La cuenta de la quincena en que está hoy. El mes del presupuesto se paga con dos quincenas:
+// la del 30 (fin del mes anterior) y la del 15. A la del 30 le toca lo que se paga antes del 15
+// (fijos y extras del 30 o sin fecha, y el transporte de los días antes del 15); lo del 15 sale
+// de la segunda. Ya en la segunda quincena se cuenta todo el mes.
+// Lo que ya marcó es "gastado"; lo que falta pagar queda "guardado". Si gasta en dólares y no
+// tiene dólares, se pasan a colones con el tipo de cambio.
+export type Quincena = {
+  numero: 1 | 2
+  fecha: Date
+  entro: number
+  gastado: number
+  guardado: number
+  dolares: { faltan: number; colones: number }
+  pareja: number
+  sobra: number
+  proxima: { fecha: Date; monto: number } | null
+}
+
+export type RenglonQuincena = RenglonMes & { orden?: number; porDia?: PorDia; dias?: Record<string, EstadoDia> }
+
+export function cuentaQuincena(rs: RenglonQuincena[], arrastre: PorMoneda, mes: string, hoy: Date, debePareja = 0, tipo = 0): Quincena {
+  const crc = resumenMes(rs, 'CRC', arrastre.CRC)
+  const entro = redondear(crc.entradas + Math.max(0, crc.cambio))
+  const pago15 = fechaQuincena(mes, 15)
+  const dia = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())
+  const segunda = dia >= pago15
+  // Lo que pasó a dólares sale de los colones.
+  let gastado = Math.max(0, -crc.cambio)
+  let guardado = 0
+  let proxima = 0
+  for (const r of rs) {
+    if ((r.moneda ?? 'CRC') !== 'CRC' || !['fijo', 'extra', 'transporte'].includes(r.tipo)) continue
+    const ya = contado(r)
+    if (r.tipo === 'transporte' && !segunda) {
+      const p = partirSemana({ orden: r.orden ?? 1, monto: r.monto, hecho: r.hecho, abonado: r.abonado, porDia: r.porDia, dias: r.dias }, mes, pago15)
+      gastado += p.gastadoAntes + p.gastadoDespues
+      guardado += Math.max(0, p.antes - p.gastadoAntes)
+      proxima += Math.max(0, p.despues - p.gastadoDespues)
+      continue
+    }
+    const despues = !segunda && r.tipo !== 'transporte' && !!r.dia_vence && fechaQuincena(mes, r.dia_vence) >= pago15
+    gastado += ya
+    if (despues) proxima += Math.max(0, r.monto - ya)
+    else guardado += Math.max(0, r.monto - ya)
+  }
+  // Dólares: lo que hay que pagar en dólares menos los dólares que tiene.
+  const usd = resumenMes(rs, 'USD', arrastre.USD)
+  const planUSD = rs.filter((r) => r.moneda === 'USD' && ['fijo', 'extra', 'transporte'].includes(r.tipo)).reduce((s, r) => s + r.monto, 0)
+  const faltan = redondear(Math.max(0, planUSD - (usd.entradas + Math.max(0, usd.cambio))))
+  const dolares = { faltan, colones: redondear(faltan * tipo) }
+  const pareja = redondear(Math.max(0, debePareja))
+  gastado = redondear(gastado)
+  guardado = redondear(guardado)
+  return {
+    numero: segunda ? 2 : 1,
+    fecha: segunda ? pago15 : fechaQuincena(mes, 30),
+    entro,
+    gastado,
+    guardado,
+    dolares,
+    pareja,
+    sobra: redondear(entro - gastado - guardado - dolares.colones - pareja),
+    proxima: segunda ? null : { fecha: pago15, monto: redondear(proxima) },
+  }
 }
 
 export function sobranteArrastrado(renglones: RenglonMes[], desde: string | null, mes: string, moneda: Moneda = 'CRC', fijados: Record<string, number> = {}): number {
